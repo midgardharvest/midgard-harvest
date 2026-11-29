@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner panel · Midgard Harvest</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  body{background:radial-gradient(ellipse at 50% 0%,var(--night2),var(--night) 60%,#141a33);min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto;padding:90px 16px 40px;display:flex;flex-direction:column;gap:16px}
+  h1{color:#fff;font-size:clamp(28px,5vw,40px);text-align:center;text-shadow:0 3px 0 rgba(20,12,3,.35)}
+  .sub{color:#d8f3ff;text-align:center;font:700 15px var(--font-head);margin:-6px 0 4px}
+  .box{background:var(--cream);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px}
+  .box h2{font-size:21px;color:var(--plum2);display:flex;align-items:center;gap:10px}.box h2 .n{background:var(--orange);color:var(--orange-ink);border-radius:999px;font-size:13px;padding:2px 10px}
+  .box p{color:var(--ink2);font-size:14px;margin:6px 0 12px;line-height:1.45}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row .in{flex:1;min-width:180px}
+  .in{appearance:none;border:3px solid var(--cream3);border-radius:14px;padding:10px 12px;font:700 15px var(--font-head);color:var(--ink);background:#fff}
+  .usd{position:relative;flex:1;min-width:140px}.usd span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font:700 17px var(--font-head);color:var(--muted)}.usd .in{width:100%;padding-left:26px}
+  .q{background:#fff;border-radius:14px;padding:10px 14px;margin-top:10px;font-size:14px;color:var(--ink)}.q b{color:var(--plum2)}
+  .msg{font:700 14px var(--font-head);margin-top:10px;min-height:20px;color:var(--plum2)}.msg.err{color:#c94436}.msg.okk{color:#2f8a3c}
+  .ca{font:700 14px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#fff;border-radius:12px;padding:8px 12px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:#fff;border-radius:14px;padding:8px 12px}.stats b{display:block;font:700 19px var(--font-head);color:var(--plum2)}.stats span{font-size:12px;color:var(--ink2)}
+  table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:7px 6px;border-top:2px solid var(--cream2)}th{color:var(--muted);font:700 12px var(--font-head);text-transform:uppercase;letter-spacing:.6px;border:0}
+  td a{color:var(--plum2);font-weight:800}
+  .gate{text-align:center}.gate .btn{font-size:18px;padding:12px 26px}
+  .warn{background:#fff3d6;border-radius:12px;padding:8px 12px;font-size:13px;color:#7a4a10;margin-top:8px}
+  @media (max-width:560px){.stats{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/panel" class="on">Panel</a></nav></header>
+<div class="wrap">
+  <h1>Owner panel</h1>
+  <p class="sub">Your wallet signs every transaction. The server never holds a key.</p>
+
+  <div class="box gate" id="gate"><p id="gateMsg">Connect the owner wallet to continue.</p><button class="btn" id="connect">Connect wallet</button></div>
+
+  <div id="panel" hidden>
+    <div class="box" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div style="font:700 14px var(--font-head);color:var(--ink2)">Signed in as <span id="who" class="ca" style="display:inline;padding:2px 8px"></span></div><button class="btn plain sm" id="out">Sign out</button></div></div>
+
+    <div class="box" style="margin-bottom:16px">
+      <h2><span class="n">1</span>Post the CA</h2>
+      <p>Paste the token's contract address. It shows on the home page and in the docs, and every buy &amp; burn below uses it. Midgard's own $MEAD and native-ETH Pons launches are both supported.</p>
+      <div id="caNow" class="ca" hidden></div>
+      <div class="row" style="margin-top:10px"><input class="in" id="caIn" placeholder="0x…" spellcheck="false" autocomplete="off"><button class="btn" id="caSave">Post CA</button></div>
+      <div class="msg" id="caMsg"></div>
+    </div>
+
+    <div class="box" style="margin-bottom:16px">
+      <h2><span class="n">2</span>Buy back &amp; burn</h2>
+      <p>Enter dollars. Your wallet pays the ETH, and every token bought goes straight to <b>0x…dEaD</b> in the same transaction. Each buy is simulated on the chain first, with 5% slippage protection.</p>
+      <div class="row"><div class="usd"><span>$</span><input class="in" id="usd" inputmode="decimal" placeholder="100"></div><button class="btn plain" id="quote">Get quote</button><button class="btn" id="buy" disabled>Buy &amp; burn</button></div>
+      <div class="q" id="qBox" hidden></div>
+      <div class="msg" id="buyMsg"></div>
+    </div>
+
+    <div class="box" style="margin-bottom:16px">
+      <h2><span class="n">3</span>Dev burn: all supply</h2>
+      <p>Sends <b>every token this wallet holds</b> to 0x…dEaD with one transfer. This cannot be undone.</p>
+      <div class="q" id="devBox">Post the CA first.</div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="devBurn" disabled style="background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 var(--red-d)">Burn all my tokens</button></div>
+      <div class="msg" id="devMsg"></div>
+    </div>
+
+    <div class="box">
+      <h2>Burns</h2>
+      <div class="stats" id="stats"></div>
+      <table style="margin-top:10px"><thead><tr><th>When</th><th>Kind</th><th>Tokens</th><th>Paid</th><th>Tx</th></tr></thead><tbody id="log"><tr><td colspan="5">No burns yet.</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n = (x, d = 0) => Number(x || 0).toLocaleString("en-US", { maximumFractionDigits: d });
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json" }, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { status: r.status }); return j;
+}
+const say = (id, text, kind = "") => { const m = $(id); m.textContent = text; m.className = "msg " + kind; };
+let ME = null, VIEW = null, Q = null, account = null;
+
+// ---------- wallet ----------
+async function wallet() {
+  const eth = window.ethereum; if (!eth) throw new Error("No wallet found. Install MetaMask or Rabby, or open this page in your wallet app.");
+  [account] = await eth.request({ method: "eth_requestAccounts" }); return eth;
+}
+async function onChain(eth) {
+  const want = ME?.chainId || 4663, hex = "0x" + want.toString(16);
+  if (parseInt(await eth.request({ method: "eth_chainId" }), 16) === want) return;
+  try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
+  catch { await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: "Robinhood Chain", rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] }); }
+}
+/** Sends a transaction prepared by the server from the connected wallet and waits for it. */
+async function sendTx(tx, msgId) {
+  const eth = await wallet(); await onChain(eth);
+  if (account.toLowerCase() !== ME.wallet) throw new Error("Switch your wallet back to " + ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + ", the wallet you signed in with.");
+  say(msgId, "Confirm in your wallet…");
+  const hash = await eth.request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, value: tx.value, data: tx.data, ...(tx.gas ? { gas: tx.gas } : {}) }] });
+  say(msgId, "Sent. Waiting for the chain…");
+  for (let i = 0; i < 120; i++) {
+    const r = await eth.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null);
+    if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on chain."); return hash; }
+    await new Promise((s) => setTimeout(s, 2000));
+  }
+  throw new Error("Still waiting for the chain. Check the transaction in your wallet: " + hash);
+}
+
+// ---------- sign-in (the same wallet sign-in as the game) ----------
+async function signIn() {
+  const eth = await wallet();
+  const { nonce, message } = await api("/api/auth/nonce", { wallet: account });
+  const hex = "0x" + [...new TextEncoder().encode(message)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const signature = await eth.request({ method: "personal_sign", params: [hex, account] });
+  await api("/api/auth/verify", { wallet: account, nonce, signature });
+}
+async function boot() {
+  try { ME = await api("/api/panel/me"); } catch (e) { if (e.status === 401) { ME = null; return showGate(); } throw e; }
+  if (!ME.owner) return showGate(ME.ownersSet ? "This wallet (" + ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + ") is not an owner of the panel. Sign out and connect the owner wallet." : "No owner wallet is set on the server yet. The operator adds the owner wallet first, then it can sign in here.", true);
+  $("#gate").hidden = true; $("#panel").hidden = false; $("#who").textContent = ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4);
+  await refresh();
+}
+function showGate(text, outBtn) {
+  $("#panel").hidden = true; $("#gate").hidden = false; $("#gateMsg").textContent = text || "Connect the owner wallet to continue.";
+  $("#connect").textContent = outBtn ? "Sign out" : "Connect wallet"; $("#connect").dataset.out = outBtn ? "1" : "";
+}
+$("#connect").onclick = async () => {
+  if ($("#connect").dataset.out) { await api("/api/auth/logout", {}).catch(() => {}); return showGate(); }
+  try { $("#connect").disabled = true; $("#gateMsg").textContent = "Check your wallet…"; await signIn(); await boot(); }
+  catch (e) { $("#gateMsg").textContent = e.code === 4001 ? "Cancelled in the wallet." : e.message; } finally { $("#connect").disabled = false; }
+};
+$("#out").onclick = async () => { await api("/api/auth/logout", {}).catch(() => {}); showGate(); };
+
+// ---------- what is set, and the burn log ----------
+async function refresh() {
+  ME = await api("/api/panel/me").catch(() => ME); VIEW = await api("/api/token").catch(() => VIEW);
+  $("#caNow").hidden = !ME.ca; if (ME.ca) $("#caNow").innerHTML = `Current CA (${ME.route === "midgard" ? "Midgard pool" : "Pons"}): ${esc(ME.ca)}`;
+  const v = VIEW || {}; const t = v.totals || {};
+  $("#stats").innerHTML = v.live ? `<div><b>${v.burnedPct != null ? v.burnedPct.toFixed(2) + "%" : "—"}</b><span>of supply burned</span></div><div><b>$${n(t.buybackUsd, 2)}</b><span>bought back (${t.buybacks || 0})</span></div><div><b>${n(t.devTokens)}</b><span>dev tokens burned</span></div>` : `<div><b>—</b><span>Post the CA to see burns</span></div>`;
+  $("#log").innerHTML = (v.burns || []).length ? v.burns.map((b) => `<tr><td>${esc(new Date(b.t).toLocaleString())}</td><td>${b.kind === "buyback" ? "Buy & burn" : b.kind === "dev" ? "Dev burn" : "Burn"}</td><td>${n(b.amount)}</td><td>${b.usd != null ? "$" + n(b.usd, 2) : b.eth ? n(b.eth, 5) + " ETH" : "—"}</td><td><a href="${esc((v.explorer || "").replace(/\/token\/.*/, ""))}/tx/${esc(b.tx)}" target="_blank" rel="noopener">${esc(b.tx.slice(0, 10))}…</a></td></tr>`).join("") : `<tr><td colspan="5">No burns yet.</td></tr>`;
+  await devInfo();
+}
+async function devInfo() {
+  $("#devBurn").disabled = true;
+  if (!ME.ca) { $("#devBox").textContent = "Post the CA first."; return null; }
+  try { const d = await api("/api/panel/devburn", {}); $("#devBox").innerHTML = `This wallet holds <b>${n(d.amount)} $${esc(d.symbol)}</b>. All of it will go to 0x…dEaD.`; $("#devBurn").disabled = false; return d; }
+  catch (e) { $("#devBox").textContent = e.message; return null; }
+}
+
+// ---------- 1. the CA ----------
+$("#caSave").onclick = async () => {
+  try { $("#caSave").disabled = true; say("#caMsg", "Checking the address on the chain…"); const r = await api("/api/panel/ca", { ca: $("#caIn").value.trim() });
+    say("#caMsg", `Posted: $${r.symbol} · ${r.route === "midgard" ? "Midgard pool" : "Pons"}. It now shows on the site.`, "okk"); $("#caIn").value = ""; await refresh(); }
+  catch (e) { say("#caMsg", e.message, "err"); } finally { $("#caSave").disabled = false; }
+};
+
+// ---------- 2. buy & burn ----------
+$("#usd").oninput = () => { Q = null; $("#buy").disabled = true; $("#qBox").hidden = true; };
+$("#quote").onclick = async () => {
+  try { $("#quote").disabled = true; say("#buyMsg", "Simulating on the chain…"); Q = await api("/api/panel/quote", { usd: $("#usd").value });
+    $("#qBox").hidden = false; $("#qBox").innerHTML = `$${n(Q.usd, 2)} = <b>${Q.eth.toFixed(6)} ETH</b> (ETH at $${n(Q.ethUsd, 2)}) → about <b>${n(Q.tokens)} $${esc(Q.symbol)}</b> to 0x…dEaD<br><small>At least ${n(Q.minTokens)} or the transaction reverts · via ${esc(Q.path)}</small>`;
+    $("#buy").disabled = false; say("#buyMsg", "Quote ready. Press Buy & burn to sign it in your wallet."); }
+  catch (e) { Q = null; $("#buy").disabled = true; say("#buyMsg", e.message, "err"); } finally { $("#quote").disabled = false; }
+};
+$("#buy").onclick = async () => {
+  if (!Q) return; const q = Q;
+  try { $("#buy").disabled = true; const hash = await sendTx(q.tx, "#buyMsg"); say("#buyMsg", "Confirmed. Logging the burn…");
+    const rec = await api("/api/panel/record", { hash }); say("#buyMsg", `Done: ${n(rec.amount)} $${esc(q.symbol)} burned.`, "okk"); Q = null; $("#qBox").hidden = true; $("#usd").value = ""; await refresh(); }
+  catch (e) { say("#buyMsg", e.code === 4001 ? "Cancelled in the wallet." : e.message, "err"); $("#buy").disabled = !Q; }
+};
+
+// ---------- 3. dev burn ----------
+$("#devBurn").onclick = async () => {
+  try { $("#devBurn").disabled = true; const d = await api("/api/panel/devburn", {});
+    if (!window.confirm || !confirm(`Burn all ${n(d.amount)} $${d.symbol} in this wallet? This cannot be undone.`)) { $("#devBurn").disabled = false; return; }
+    const hash = await sendTx(d.tx, "#devMsg"); say("#devMsg", "Confirmed. Logging the burn…");
+    const rec = await api("/api/panel/record", { hash }); say("#devMsg", `Done: ${n(rec.amount)} $${esc(d.symbol)} burned.`, "okk"); await refresh(); }
+  catch (e) { say("#devMsg", e.code === 4001 ? "Cancelled in the wallet." : e.message, "err"); await devInfo(); }
+};
+boot().catch((e) => showGate(e.message));
+</script>
+</body></html>

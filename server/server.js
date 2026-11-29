@@ -13,6 +13,7 @@ import { attachLobby } from "./lobby.js";
 import { attachMidgard } from "../game/midgard.js";
 import { attachSocial, SAGAS } from "../game/social.js";
 import { HATS, PETS, GREETINGS } from "../game/looks.js";
+import { createToken } from "./token.mjs";
 import * as R from "../game/rules.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url)), WEB = path.join(ROOT, "web");
@@ -35,6 +36,7 @@ const social = attachSocial(game, { now });   // invite links and Sagas
 const chain = PRACTICE ? null : createChain({ game, lands, dataDir: DATA });
 const SIGNER = chain?.signer || signerKey(DATA).address;   // shown on /deploy so the contracts trust this server
 console.log((PRACTICE ? "practice" : "live") + " · claim signer " + SIGNER);
+const token = createToken({ dataDir: DATA });   // the owner panel: CA, buy & burn, dev burn (the owner's wallet signs everything)
 const LINKS = { x: process.env.X_URL || null, github: process.env.GITHUB_URL || null };
 
 // ---------- sign-in: one free signature, then a 30-day HttpOnly session ----------
@@ -132,6 +134,7 @@ async function api(req, res, p) {
   if (k === "GET /api/world") return send(res, 200, { ...game.world(), weather: midgard.weather(), looks: { hats: HATS, pets: PETS, greetings: Object.keys(GREETINGS) }, practice: PRACTICE, links: LINKS, signer: SIGNER, contracts: chain?.config() || null, rules: { packs: R.PACKS, rarities: R.RARITIES, boarPrice: R.BOAR_PRICE_ETH, boarSize: R.BOAR_SIZE, sale: R.SALE } });
   if (k === "GET /api/ranks") return send(res, 200, ranks());
   if (k === "GET /api/feed") return send(res, 200, { items: FEED.slice(-12).reverse(), online: lobby.online(), practice: PRACTICE });
+  if (k === "GET /api/token") return send(res, 200, await token.publicView().catch(() => ({ live: false })));
   if (k === "GET /api/onchain") return send(res, 200, chain ? (await chain.summary().catch((e) => ({ error: e.shortMessage || e.message }))) || { live: false } : { live: false, practice: true });
   if (k === "POST /api/auth/nonce") return send(res, 200, nonce((await body(req)).wallet));
   if (k === "POST /api/auth/verify") { const b = await body(req), t = verify(b.wallet, b.nonce, b.signature); return send(res, 200, { ok: true }, { "set-cookie": `${COOKIE}=${t}; Path=/; Max-Age=${30 * 86400}; HttpOnly; SameSite=Strict${req.headers["x-forwarded-proto"] === "https" || process.env.SECURE_COOKIE === "1" ? "; Secure" : ""}` }); }
@@ -162,6 +165,16 @@ async function api(req, res, p) {
   if (k === "POST /api/ravens/claim") return send(res, 200, midgard.claimErrand(w, b.idx));
   if (k === "POST /api/brew") return send(res, 200, midgard.brew(w, b.ids));
   if (k === "POST /api/brew/tap") return send(res, 200, midgard.tapBarrel(w));
+  if (k.startsWith("GET /api/panel/") || k.startsWith("POST /api/panel/")) {
+    const owner = await token.isOwner(w);
+    if (k === "GET /api/panel/me") { const c = token.config(); return send(res, 200, { wallet: w, owner, ownersSet: (await token.owners()).length > 0, chainId: token.chainId, ca: c.ca || null, symbol: c.symbol, route: c.route || null, practice: PRACTICE }); }
+    if (!owner) return send(res, 403, { error: "This wallet is not an owner of the panel." });
+    if (k === "POST /api/panel/ca") return send(res, 200, await token.setCa(b.ca, w));
+    if (k === "POST /api/panel/quote") return send(res, 200, await token.quote(b.usd, w));
+    if (k === "POST /api/panel/devburn") return send(res, 200, await token.devBurnTx(w));
+    if (k === "POST /api/panel/record") return send(res, 200, await token.recordBurn(b.hash));
+    return send(res, 404, { error: "Not found." });
+  }
   if (k === "GET /api/invite") return send(res, 200, social.invites(w));
   if (k === "GET /api/farmer") {   // another farmer's card in Asgard: their sagas, boar and field (by lobby id, never by wallet)
     const fw = lobby.walletOf(new URL(req.url, "http://x").searchParams.get("id")); if (!fw) return send(res, 404, { error: "This farmer just sailed off." });

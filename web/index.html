@@ -27,6 +27,10 @@
   .stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
   .stats div{background:rgba(255,248,236,.12);border:2px solid rgba(255,248,236,.25);color:#fff;border-radius:999px;padding:6px 14px;font:700 13px var(--font-head);backdrop-filter:blur(4px)}
   .stats b{color:var(--orange)}
+  .tok{margin:18px auto 0;max-width:560px;background:rgba(255,248,236,.95);border-radius:20px;box-shadow:var(--shadow);padding:12px 14px;text-align:left}
+  .tok .ca{display:flex;gap:8px;align-items:center}.tok code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px ui-monospace,Menlo,Consolas,monospace;background:#fff;border-radius:10px;padding:8px 10px;color:var(--ink)}
+  .tok .lbl{font:800 11px var(--font-head);letter-spacing:1.2px;text-transform:uppercase;color:#a86a14;margin-bottom:6px}
+  .tok .nums{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tok .nums span{background:#fff;border-radius:999px;padding:4px 10px;font:700 12px var(--font-head);color:var(--ink2)}.tok .nums b{color:var(--plum2)}
   .foot{position:relative}
   .how{position:relative;max-width:1100px;margin:0 auto;padding:10px 16px 40px}
   .how h2{color:#fff;text-align:center;font-size:clamp(26px,4vw,38px);text-shadow:0 3px 0 rgba(20,12,3,.35);margin:0 0 18px}
@@ -77,6 +81,7 @@
   <p class="note">Connect a wallet and sign one message to play.</p>
   <div class="hero-links"><a href="https://github.com/midgardharvest/midgard-harvest" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Open source on GitHub</a><a href="https://x.com/midgardharvest" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>Follow on X</a></div>
   <div class="stats" id="stats" hidden></div>
+  <div class="tok" id="tok" hidden></div>
 </main>
 <section class="how" aria-label="How it works">
   <h2>How it works</h2>
@@ -134,6 +139,16 @@ async function feed() {
   if (F.items.length) document.getElementById("feed").innerHTML = F.items.map((i) => `<li><span class="r-${esc(i.rarity)}">${esc(i.text)}</span><small>${ago(i.at)}</small></li>`).join("");
 }
 feed(); setInterval(feed, 20000);
+// the token, once the owner has posted the CA from /panel
+async function tok() {
+  const T = await fetch("/api/token").then((r) => r.json()).catch(() => null); if (!T?.live) return;
+  const n = (x, d = 0) => Number(x || 0).toLocaleString("en-US", { maximumFractionDigits: d });
+  const el = document.getElementById("tok"); el.hidden = false;
+  el.innerHTML = `<div class="lbl">$${esc(T.symbol)} · official contract</div><div class="ca"><code id="caTxt">${esc(T.ca)}</code><button class="btn sm" id="caCopy">Copy</button>${T.buy ? `<a class="btn sm green" href="${esc(T.buy)}" target="_blank" rel="noopener">Buy</a>` : ""}<a class="btn sm plain" href="${esc(T.explorer)}" target="_blank" rel="noopener">Explorer</a></div>
+    <div class="nums">${T.burnedPct != null ? `<span><b>${T.burnedPct.toFixed(2)}%</b> burned</span>` : ""}${T.totals?.buybacks ? `<span><b>$${n(T.totals.buybackUsd, 2)}</b> bought back &amp; burned</span>` : ""}${T.totals?.devTokens ? `<span>dev burned <b>${n(T.totals.devTokens)}</b></span>` : ""}${T.priceUsd ? `<span>price <b>$${T.priceUsd < 0.01 ? T.priceUsd.toPrecision(3) : n(T.priceUsd, 4)}</b></span>` : ""}</div>`;
+  document.getElementById("caCopy").onclick = async () => { try { await navigator.clipboard.writeText(T.ca); document.getElementById("caCopy").textContent = "Copied"; } catch { getSelection().selectAllChildren(document.getElementById("caTxt")); } };
+}
+tok(); setInterval(tok, 60000);
 try { const r = new URLSearchParams(location.search).get("r"); if (r && /^[a-zA-Z0-9]{8}$/.test(r)) localStorage.setItem("mh-ref", r); } catch {}
 const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.35 }) : null;
 document.querySelectorAll(".feat video").forEach((v) => (io ? io.observe(v) : (v.preload = "auto", v.play().catch(() => {}))));
