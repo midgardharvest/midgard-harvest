@@ -27,7 +27,7 @@
   @media (max-width:560px){.stats{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
-<header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/panel" class="on">Panel</a></nav></header>
+<header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="#" class="on">Panel</a></nav></header>
 <div class="wrap">
   <h1>Owner panel</h1>
   <p class="sub">Your wallet signs every transaction. The server never holds a key.</p>
@@ -115,6 +115,9 @@ async function signIn() {
 }
 async function boot() {
   try { ME = await api("/api/panel/me"); } catch (e) { if (e.status === 401) { ME = null; return showGate(); } throw e; }
+  if (!ME.owner && ME.claimable) {
+    try { await api("/api/panel/claim", { key: (location.pathname.match(/owner-([0-9a-f]+)/) || [])[1] }); ME = await api("/api/panel/me"); } catch (e) { return showGate(e.message, true); }
+  }
   if (!ME.owner) return showGate(ME.ownersSet ? "This wallet (" + ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + ") is not an owner of the panel. Sign out and connect the owner wallet." : "No owner wallet is set on the server yet. The operator adds the owner wallet first, then it can sign in here.", true);
   $("#gate").hidden = true; $("#panel").hidden = false; $("#who").textContent = ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4);
   await refresh();

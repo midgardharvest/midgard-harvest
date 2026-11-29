@@ -9,6 +9,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ethers } from "ethers";
+import crypto from "node:crypto";
+const require_random = () => crypto.randomBytes(9).toString("hex");
 
 const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
 const lc = (a) => String(a || "").toLowerCase();
@@ -51,9 +53,22 @@ export function createToken({ dataDir, rpc = process.env.RPC_URL || "https://rpc
   }
 
   // ---------- owners ----------
+  // the panel lives at a private address (/owner-<key>); the first wallet that signs in there becomes the owner, then it is locked
+  const panelCfg = () => { let c = read("panel.json", null); if (!c?.key) { c = { key: require_random(), owner: null }; write("panel.json", c); } return c; };
+  const panelKey = () => panelCfg().key;
+  panelCfg();   // make the private address at start-up
+  function claim(wallet, key) {
+    const c = panelCfg(); if (!key || String(key) !== c.key) throw bad("This is not the owner panel address.", 403);
+    if (!isAddr(wallet)) throw bad("Connect a wallet first.");
+    if (c.owner && c.owner !== lc(wallet)) throw bad("This panel already belongs to another wallet.", 403);
+    if (!c.owner && configuredOwners().length && !configuredOwners().includes(lc(wallet))) throw bad("This wallet is not an owner of the panel.", 403);
+    if (!c.owner) write("panel.json", { ...c, owner: lc(wallet), claimedAt: new Date().toISOString() });
+    return { owner: lc(wallet) };
+  }
+  const configuredOwners = () => { const m = contracts(); return [...new Set([...envOwners(), ...[m?.owner, m?.treasury].filter(isAddr).map(lc)])]; };
   const envOwners = () => (process.env.OWNER_WALLETS || "").split(",").map((s) => lc(s.trim())).filter((a) => /^0x[0-9a-f]{40}$/.test(a));
   async function owners() {
-    const list = new Set(envOwners()), m = contracts();
+    const list = new Set(envOwners()), m = contracts(), claimed = read("panel.json", null)?.owner; if (claimed) list.add(claimed);
     for (const a of [m?.owner, m?.treasury]) if (isAddr(a)) list.add(lc(a));
     const ca = config().ca; if (ca) { const r = await routeOf(ca).catch(() => null); for (const a of r?.owners || []) list.add(a); }
     return [...list];
@@ -200,5 +215,6 @@ export function createToken({ dataDir, rpc = process.env.RPC_URL || "https://rpc
     cache = { at: Date.now(), v }; return v;
   }
 
-  return { config, routeOf, owners, isOwner, setCa, ethUsd, quote, devBurnTx, recordBurn, publicView, buildTx, provider, chainId };
+  const claimable = () => !read("panel.json", null)?.owner && !configuredOwners().length;
+  return { panelKey, claim, claimable, config, routeOf, owners, isOwner, setCa, ethUsd, quote, devBurnTx, recordBurn, publicView, buildTx, provider, chainId };
 }

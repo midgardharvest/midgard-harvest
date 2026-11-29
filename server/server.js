@@ -107,10 +107,13 @@ function limited(req, n = 120) { const k = String(req.headers["x-real-ip"] || re
 const sameOrigin = (req) => { try { return new URL(req.headers.origin || "").host === req.headers.host; } catch { return false; } };
 
 function file(res, p, req) {
+  let PANEL_OK = false;
   if (p === "/") p = "/index.html"; else if (p.endsWith("/")) p = p.slice(0, -1);
   if (!path.extname(p)) p += ".html";   // /play, /docs, /deploy, /proof
-  if (p === "/styleboard.html" || p === "/meta-art.html") { res.writeHead(404); return res.end(); }
+  if (p === "/styleboard.html" || p === "/meta-art.html" || p === "/panel.html") { res.writeHead(404); return res.end(); }
+  if (p === "/owner-" + token.panelKey() + ".html") p = "/panel.html", PANEL_OK = true;
   let rel; try { rel = decodeURIComponent(p); } catch { res.writeHead(400); return res.end(); }   // a broken %-escape is a bad request, not a crash
+  if (rel === "/panel.html" && !PANEL_OK) { res.writeHead(404); return res.end(); }
   const f = path.join(WEB, rel); if (!f.startsWith(WEB + path.sep)) { res.writeHead(404); return res.end(); }
   if (path.extname(f) === ".mp4") {   // videos: byte ranges, which Safari needs to play them
     return fs.stat(f, (e, st) => {
@@ -167,7 +170,8 @@ async function api(req, res, p) {
   if (k === "POST /api/brew/tap") return send(res, 200, midgard.tapBarrel(w));
   if (k.startsWith("GET /api/panel/") || k.startsWith("POST /api/panel/")) {
     const owner = await token.isOwner(w);
-    if (k === "GET /api/panel/me") { const c = token.config(); return send(res, 200, { wallet: w, owner, ownersSet: (await token.owners()).length > 0, chainId: token.chainId, ca: c.ca || null, symbol: c.symbol, route: c.route || null, practice: PRACTICE }); }
+    if (k === "POST /api/panel/claim") { token.claim(w, b.key); return send(res, 200, { owner: true }); }
+    if (k === "GET /api/panel/me") { const c = token.config(); return send(res, 200, { wallet: w, owner, claimable: token.claimable(), ownersSet: (await token.owners()).length > 0, chainId: token.chainId, ca: c.ca || null, symbol: c.symbol, route: c.route || null, practice: PRACTICE }); }
     if (!owner) return send(res, 403, { error: "This wallet is not an owner of the panel." });
     if (k === "POST /api/panel/ca") return send(res, 200, await token.setCa(b.ca, w));
     if (k === "POST /api/panel/quote") return send(res, 200, await token.quote(b.usd, w));
