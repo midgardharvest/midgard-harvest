@@ -44,6 +44,24 @@
   .live li{padding:6px 0;border-top:2px solid var(--cream2);font-size:14px;color:var(--ink)}
   .live li small{color:var(--muted);margin-left:6px}
   .live .r-legendary,.live .r-mythic,.live .r-epic{font-weight:800}
+  .sec{position:relative;max-width:1100px;margin:0 auto;padding:30px 16px 40px}
+  .sec h2{color:#fff;text-align:center;font-size:clamp(26px,4vw,38px);text-shadow:0 3px 0 rgba(20,12,3,.35);margin:0 0 6px}
+  .sec .lede{color:#d8f3ff;text-align:center;font:700 16px var(--font-head);margin:0 0 20px;text-shadow:0 2px 0 rgba(20,12,3,.3)}
+  .feats{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .feat{background:var(--cream);border-radius:24px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .feat video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#1b2240;image-rendering:pixelated}
+  .feat .t{padding:14px 18px 18px}.feat b{display:block;font:700 21px var(--font-head);color:var(--plum2);margin-bottom:4px}.feat p{margin:0;color:var(--ink2);font-size:15px;line-height:1.45}
+  .feat .tag2{display:inline-block;font:800 11px var(--font-head);letter-spacing:1.2px;text-transform:uppercase;color:#a86a14;margin-bottom:4px}
+  .open{background:var(--cream);border-radius:24px;box-shadow:var(--shadow);padding:20px 22px}
+  .open ul{list-style:none;margin:0;padding:0}.open li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:2px dashed var(--cream2);font-size:15px;color:var(--ink)}.open li:first-child{border-top:0}
+  .open li i{flex:none;width:28px;height:28px;border-radius:9px;background:var(--green);color:#fff;font:700 16px var(--font-head);font-style:normal;display:flex;align-items:center;justify-content:center}.open li i.w{background:var(--orange);color:var(--orange-ink)}
+  .open li code{font-size:13px;background:var(--cream2);padding:1px 6px;border-radius:6px}
+  .open .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .faq{max-width:820px;margin:0 auto}.faq details{background:var(--cream);border-radius:18px;box-shadow:var(--shadow);margin-bottom:10px;padding:0 18px}
+  .faq summary{cursor:pointer;list-style:none;font:700 17px var(--font-head);color:var(--plum2);padding:14px 0;display:flex;justify-content:space-between;gap:12px}
+  .faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--muted)}.faq details[open] summary::after{content:"−"}
+  .faq details p{margin:0 0 14px;color:var(--ink2);font-size:15px;line-height:1.5}
+  @media (max-width:760px){.feats{grid-template-columns:1fr}}
   @media (max-width:860px){.steps{grid-template-columns:1fr 1fr}}
   @media (max-width:480px){.steps{grid-template-columns:1fr}}
 </style></head>
@@ -70,6 +88,39 @@
   </div>
   <div class="live" id="live"><div class="head"><span class="dot"></span><span id="liveHead">Live from Midgard</span></div><ul id="feed"><li>Waiting for the first harvest of the day…</li></ul></div>
 </section>
+<section class="sec" aria-label="Inside Midgard">
+  <h2>Inside Midgard</h2>
+  <p class="lede">Real gameplay, recorded in the game you can play right now.</p>
+  <div class="feats">
+    <div class="feat"><video src="/media/storm.mp4" poster="/media/storm.jpg" muted loop playsinline preload="none" aria-label="Thor's storm gameplay"></video><div class="t"><span class="tag2">Weather</span><b>Thor's storm</b><p>Every hour in Midgard has its weather. About one hour in ten, Thor rides over the land and every crop still growing loses 20% of its wait, even while you're offline.</p></div></div>
+    <div class="feat"><video src="/media/lobby.mp4" poster="/media/lobby.jpg" muted loop playsinline preload="none" aria-label="Asgard, live gameplay"></video><div class="t"><span class="tag2">Realtime</span><b>Asgard, live</b><p>Every farmer meets in one realm. Walk the golden roads, chat, whisper, wave, toss a coin in Mímir's Well and pet the golden boar.</p></div></div>
+    <div class="feat"><video src="/media/grow.mp4" poster="/media/grow.jpg" muted loop playsinline preload="none" aria-label="A farm that grows gameplay"></video><div class="t"><span class="tag2">Farming</span><b>A farm that grows</b><p>Thirty crops across five seed packs and six rarities. Speed them up with Fertilizer and Idunn's Dew, then brew them into mead.</p></div></div>
+    <div class="feat"><video src="/media/night.mp4" poster="/media/night.jpg" muted loop playsinline preload="none" aria-label="Jörmungandr never sleeps gameplay"></video><div class="t"><span class="tag2">Day & night</span><b>Jörmungandr never sleeps</b><p>Midgard follows your clock: braziers glow and fireflies come out at night, while the world serpent circles the island, biting its own tail.</p></div></div>
+  </div>
+</section>
+<section class="sec" aria-label="Built in the open">
+  <h2>Built in the open</h2>
+  <p class="lede">Nothing to take on trust: every rule and number can be checked.</p>
+  <div class="open">
+    <ul>
+      <li><i>✓</i><div><b>Source code on GitHub.</b> The game server, the contracts and the tests are public. Clone it and run <code>npm test</code>.</div></li>
+      <li><i>✓</i><div><b>Fair seed packs.</b> Every pack and every Rune Stone is rolled with the public <a href="https://drand.love" target="_blank" rel="noopener">drand</a> beacon, using a round published after you buy.</div></li>
+      <li><i>✓</i><div><b>A forecast nobody can rig.</b> The weather of any hour is <code>sha256("midgard-weather:" + hour)</code>, the same for everyone.</div></li>
+      <li><i>✓</i><div><b>Every fee and risk written down</b> in the docs, including what the team can and can't change.</div></li>
+      <li><i class="w">!</i><div><b>Contracts are not deployed yet.</b> The game runs in practice mode with test ETH. The contract addresses will be posted on the docs and on X at launch.</div></li>
+    </ul>
+    <div class="acts"><a class="btn" href="https://github.com/midgardharvest/midgard-harvest" target="_blank" rel="noopener">View the code</a><a class="btn plain" href="/docs">Read the docs</a><a class="btn plain" href="/proof">On-chain proof</a></div>
+  </div>
+</section>
+<section class="sec faq" aria-label="Questions">
+  <h2>Questions</h2>
+  <p class="lede">The short answers. The long ones are in the docs.</p>
+  <details><summary>Can I play right now?</summary><p>Yes. Open the game, connect a wallet and sign one message (free, it sends nothing). Practice mode gives every new farmer test ETH, so you can farm, brew, find Rune Stones and meet everyone in Asgard before launch.</p></details>
+  <details><summary>Is anything on chain yet?</summary><p>Not yet. The contracts are tested and public on GitHub, but not deployed. When they go live, the addresses go on the docs and on @midgardharvest first. Anything else claiming to be Midgard Harvest is not us.</p></details>
+  <details><summary>How do I know the seed packs are fair?</summary><p>Each pack is opened with a drand round that is published after you buy, so nobody, including us, can know or pick your seed. The odds of every rarity are printed in Freyr's Barn and in the docs.</p></details>
+  <details><summary>What are Sagas and invites?</summary><p>Sagas are badges for what you do in Midgard, from your first furrow to a Mythic seed. Invite friends with your own link: when they open their first seed pack, you both get Idunn's Dew, which makes a crop grow 25% faster.</p></details>
+  <details><summary>Can I lose money?</summary><p>Once the game is live, yes: seed packs cost ETH and, on average, crops sell for a little less than they cost before Rune Stones. Smart contracts can have bugs. Read the risks in the docs and play with what you can afford to lose.</p></details>
+</section>
 <footer class="foot"><nav><a href="/docs">Docs</a><a href="/docs#risks">Risks</a><a href="/proof">Proof</a><a href="#" id="xlink" hidden>X</a><a href="#" id="ghlink" hidden>GitHub</a><a href="/docs#contracts">Official links</a></nav><small>© 2026 Midgard Harvest · pixel art: Ninja Adventure (CC0) + our own</small></footer>
 <script type="module">
 import { loadAssets, lobbyMap, renderStatic } from "/world.js";
@@ -83,6 +134,9 @@ async function feed() {
   if (F.items.length) document.getElementById("feed").innerHTML = F.items.map((i) => `<li><span class="r-${esc(i.rarity)}">${esc(i.text)}</span><small>${ago(i.at)}</small></li>`).join("");
 }
 feed(); setInterval(feed, 20000);
+try { const r = new URLSearchParams(location.search).get("r"); if (r && /^[a-zA-Z0-9]{8}$/.test(r)) localStorage.setItem("mh-ref", r); } catch {}
+const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.35 }) : null;
+document.querySelectorAll(".feat video").forEach((v) => (io ? io.observe(v) : (v.preload = "auto", v.play().catch(() => {}))));
 // live numbers and official links first: they must not wait for the backdrop art
 // live numbers
 fetch("/api/world").then((r) => r.json()).then((W) => {

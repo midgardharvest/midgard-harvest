@@ -27,7 +27,7 @@ const FORTUNES = [
 const RARE = ["Rare fortune! The well sparkled all the way to Asgard.", "Rare fortune! Mímir himself winked at you.",
   "Rare fortune! A perfect toss. Even the pig stopped to watch."];
 
-export function attachLobby(server, { db, who, hasPlayed }) {
+export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
   db.exec(`CREATE TABLE IF NOT EXISTS profiles (wallet TEXT PRIMARY KEY, name TEXT NOT NULL, avatar INTEGER NOT NULL DEFAULT 0,
     name_at INTEGER NOT NULL DEFAULT 0, wish_at INTEGER NOT NULL DEFAULT 0, wishes INTEGER NOT NULL DEFAULT 0)`);
   const get = (w) => db.prepare("SELECT * FROM profiles WHERE wallet = ?").get(w);
@@ -61,6 +61,7 @@ export function attachLobby(server, { db, who, hasPlayed }) {
   function join(ws, w, ghost = false) {
     const old = byWallet.get(w);   // one screen per wallet: the newest one wins
     if (old) { send(old.ws, { t: "kicked", why: "You're in the Lobby on another screen." }); leave(old); old.ws.close(4000, "other screen"); }
+    if (!ghost) { try { onJoin?.(w); } catch {} }   // e.g. the Bifröst Walker saga
     const pr = profile(w), room = roomFor();
     const p = { id: crypto.randomBytes(4).toString("hex"), wallet: w, ws, room, name: pr.name, avatar: pr.avatar, x: SPAWN.x + (Math.random() - 0.5) * 3, y: SPAWN.y,
       dir: 1, canChat: hasPlayed(w), last: Date.now(), moveAt: 0, chats: [], lastText: "", ghost };

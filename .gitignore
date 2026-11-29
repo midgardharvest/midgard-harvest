@@ -3,3 +3,4 @@ data/
 *.log
 contracts/artifacts/
 contracts/cache/
+konten-x/**/*.mp4

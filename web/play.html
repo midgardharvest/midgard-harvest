@@ -101,6 +101,16 @@
   .tagr.mead{background:#f2b13c;color:#4a2a10}
   .wxrow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.wxrow div{flex:none;min-width:62px;text-align:center;background:var(--cream2);border-radius:14px;padding:6px 4px;font-size:12px}.wxrow div b{display:block;font-size:20px}.wxrow div.storm{background:#ffe9a8;font-weight:800}
   .prog{background:var(--cream2);border-radius:999px;height:10px;overflow:hidden;margin-top:6px}.prog b{display:block;height:100%;background:var(--green);border-radius:999px}
+  .seed.busy{opacity:.35;pointer-events:none}
+  .sagapop{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:var(--cream);border-radius:22px;box-shadow:var(--shadow);padding:10px 12px 10px 10px;border:4px solid var(--gold);max-width:calc(100% - 24px);animation:sagaIn .5s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes sagaIn{from{transform:translate(-50%,-30px) scale(.8);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+  .sagapop .t{display:flex;flex-direction:column;min-width:0}.sagapop small{font:800 11px var(--font-head);letter-spacing:1.4px;text-transform:uppercase;color:#a86a14}.sagapop b{font:700 18px var(--font-head);color:var(--plum2)}.sagapop span{font-size:13px;color:var(--ink2)}
+  .sagapop .x{appearance:none;border:0;background:none;font:700 22px var(--font-head);color:var(--ink2);cursor:pointer}
+  .medal{width:54px;height:54px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--cream2);border:4px solid var(--cream3)}
+  .medal img{width:30px;height:30px;image-rendering:pixelated}.medal.earned{background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c94c 60%,#c99a2e);border-color:#a86a14}.medal:not(.earned) img{filter:grayscale(1);opacity:.35}
+  .sagas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.saga{display:flex;gap:8px;align-items:center;background:#fff;border-radius:16px;padding:8px}.saga b{display:block;font:700 13px var(--font-head);color:var(--plum2)}.saga small{font-size:11px;color:var(--ink2);line-height:1.25;display:block}.saga.locked b{color:var(--muted)}
+  .saga .medal{width:42px;height:42px;border-width:3px}.saga .medal img{width:22px;height:22px}
+  .invlink{display:flex;gap:8px;align-items:center}.invlink input{flex:1;min-width:0;font:700 14px var(--font-head)}
   .chat .log .news{color:#a86a14;font-weight:800;font-style:normal}
   .guide{position:fixed;left:12px;top:70px;z-index:4;width:250px;background:var(--cream);border-radius:20px;box-shadow:var(--shadow);padding:12px 14px}
   .guide .gh{display:flex;align-items:center;gap:6px;font:700 15px var(--font-head);color:var(--plum2)}.guide .gh span{flex:1}
@@ -138,6 +148,7 @@
   <button data-open="vault"><img data-i="rune" alt="">Runes</button>
   <button data-open="lands"><img data-i="land" alt="">Lands</button>
   <button data-open="ranks"><img data-i="ranks" alt="">Ranks</button>
+  <button data-open="invite" id="dInvite"><img data-i="chat" alt="">Invite</button>
   <button data-open="day" class="hide-sm"><img data-i="day" alt="">Day</button>
   <button class="sail" id="sail"><img data-i="boat" alt=""><span id="sailT">Asgard</span></button>
 </div>
@@ -161,8 +172,9 @@
   <h2>Join the fields</h2><p>Connect a wallet and sign one free message. Nothing is sent and nothing is spent.</p>
   <button class="btn big" id="gateBtn" style="width:100%">Connect wallet</button><p id="gateMsg" style="min-height:20px;margin:12px 0 0;font-size:14px"></p>
 </div></div>
-<div class="rip" id="rip" hidden><h2 id="ripTitle">Tap a pack to rip it open</h2><div class="cards" id="cards"></div><div class="acts"><button class="btn plain" id="ripAll">Open all</button><button class="btn" id="ripDone">Done</button></div></div>
+<div class="rip" id="rip" hidden><h2 id="ripTitle">Tap a pack to rip it open</h2><div class="cards" id="cards"></div><div class="acts"><button class="btn plain" id="ripAll">Open all</button><button class="btn blue" id="ripShare" hidden>Share on X</button><button class="btn" id="ripDone">Done</button></div></div>
 
+<div class="sagapop" id="sagaPop" hidden><div class="medal earned" id="spMedal"><img id="spIcon" alt=""></div><div class="t"><small>Saga earned</small><b id="spName"></b><span id="spText"></span></div><button class="btn sm blue" id="spShare">Share</button><button class="x" id="spClose" aria-label="Close">×</button></div>
 <script type="module">
 import { crop, seedBag, packArt, submark, emblem, iconURL, TIERS } from "/art.js";
 import { loadAssets, lobbyMap, fieldMap, createScene, AVATARS } from "/world.js";
@@ -234,7 +246,7 @@ async function load() {
   $("#dBag").classList.toggle("dot", ME.seeds.length > 0 && where === "field" && ME.plot.length < 25);
   if (where === "field" && scene) scene.setField(fieldView());
   if (ME.weather) { WORLD && (WORLD.weather = ME.weather); showWeather(); }
-  status(); guideTick(); if (sheetKey && !$("#veil").hidden && sheetKey !== "plot") render(sheetKey);
+  status(); guideTick(); tryRef(); sagaTick(); if (sheetKey && !$("#veil").hidden && sheetKey !== "plot") render(sheetKey);
 }
 // ---------- getting started: ticks itself off as the player goes ----------
 const GUIDE = [["pack", "Buy a seed pack", () => openSheet("barn")], ["plant", "Plant a seed", () => (where === "field" ? openSheet("bag") : toast("Sail home to Midgard to plant."))],
@@ -284,10 +296,48 @@ function status() {
 }
 $("#harvestAll").onclick = () => act(() => api("/api/harvest", { slot: "all" }), (r) => { sfx("coin"); const dig = r.harvested.filter((h) => h.boarDigging).length; return `Harvested ${r.harvested.length} crop(s)${dig ? ` · Gullinbursti is sniffing ${dig}…` : ""}`; });
 
+// ---------- invites, sagas, sharing ----------
+try { const r = new URLSearchParams(location.search).get("r"); if (r && /^[a-zA-Z0-9]{8}$/.test(r)) localStorage.setItem("mh-ref", r); } catch {}
+let INV = null, refTried = false;
+const inviteURL = () => (INV ? `${location.origin}/?r=${INV.code}` : location.origin);
+async function loadInvite() { INV = await api("/api/invite").catch(() => INV); return INV; }
+function shareX(text) { window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener"); }
+async function tryRef() {
+  if (refTried || !ME) return; refTried = true;
+  let code = null; try { code = localStorage.getItem("mh-ref"); } catch {}
+  if (!code) return;
+  const fresh = !ME.sealed.length && !ME.seeds.length && !ME.plot.length && !ME.bag.length;
+  if (!fresh) { try { localStorage.removeItem("mh-ref"); } catch {} return; }
+  try { await api("/api/invite/accept", { code }); toast("Invite accepted! Open your first seed pack: you and your friend both get Idunn's Dew."); sfx("bonus", 0.3); }
+  catch (e) { if (e.status === 401) { refTried = false; return; } }
+  try { localStorage.removeItem("mh-ref"); } catch {}
+}
+const SAGA_ICON = { "first-seed": "bag", "first-harvest": "shop", "full-field": "land", "rare-find": "rune", "mythic": "day", "boar": "gold", "rune-stone": "rune", "boar-5": "ranks", "brewer": "barrel", "master-brewer": "mead", "ravens": "raven", "bifrost": "boat", "hundred": "fert", "friend": "chat" };
+const sagaQueue = []; let sagaSeen = null;
+function sagaTick() {
+  if (!ME?.sagas) return;
+  const key = "mh-sagas-" + ME.wallet;
+  if (!sagaSeen) { try { sagaSeen = new Set(JSON.parse(localStorage.getItem(key) || "null") || ME.sagas.list.filter((x) => x.at).map((x) => x.id)); } catch { sagaSeen = new Set(); } }
+  for (const x of ME.sagas.list) if (x.at && !sagaSeen.has(x.id)) { sagaSeen.add(x.id); sagaQueue.push(x); }
+  try { localStorage.setItem(key, JSON.stringify([...sagaSeen])); } catch {}
+  showSaga();
+}
+let sagaOpen = false;
+async function showSaga() {
+  if (sagaOpen || !sagaQueue.length) return; sagaOpen = true;
+  const x = sagaQueue.shift(); $("#spIcon").src = iconURL(SAGA_ICON[x.id] || "rune"); $("#spName").textContent = x.name; $("#spText").textContent = x.text;
+  $("#sagaPop").hidden = false; sfx("bonus", 0.35);
+  await loadInvite();
+  $("#spShare").onclick = () => shareX(`I earned the Saga "${x.name}" in Midgard Harvest (🌾,🐍)\n${x.text}\n\nCome farm with me 👇\n${inviteURL()}`);
+  const close = () => { $("#sagaPop").hidden = true; sagaOpen = false; clearTimeout(t); setTimeout(showSaga, 400); };
+  $("#spClose").onclick = close; const t = setTimeout(close, 9000);
+}
+
 // ---------- sheets ----------
 const TITLES = { barn: ["Freyr's Barn", "shop"], bag: ["Bag", "bag"], boar: ["Gullinbursti", "gold"], vault: ["Rune Vault", "rune"], lands: ["Hearthlands", "land"], day: ["Today in Midgard", "day"],
-  ranks: ["Ranks", "ranks"], dwarf: ["Dwarf Exchange", "eth"], meadhall: ["Mead Hall", "mead"], plot: ["Plant a seed", "bag"], well: ["Mímir's Well", "well"], postcard: ["Postcard", "postcard"], me: ["Your farmer", "home"], player: ["Farmer", "chat"], ravens: ["Huginn & Muninn", "raven"], brew: ["Mead barrels", "barrel"] };
-function openSheet(k, extra) { sheetKey = k; const [t, i] = TITLES[k]; $("#shTitle").textContent = t; $("#shIcon").src = iconURL(i); $("#veil").hidden = false; render(k, extra); }
+  ranks: ["Ranks", "ranks"], dwarf: ["Dwarf Exchange", "eth"], meadhall: ["Mead Hall", "mead"], plot: ["Plant a seed", "bag"], well: ["Mímir's Well", "well"], postcard: ["Postcard", "postcard"], me: ["Your farmer", "home"], player: ["Farmer", "chat"], invite: ["Invite farmers", "chat"], ravens: ["Huginn & Muninn", "raven"], brew: ["Mead barrels", "barrel"] };
+function openSheet(k, extra) { if (k === "invite") INV = null;   // always show fresh counts
+  sheetKey = k; const [t, i] = TITLES[k]; $("#shTitle").textContent = t; $("#shIcon").src = iconURL(i); $("#veil").hidden = false; render(k, extra); }
 function closeSheet() { $("#veil").hidden = true; sheetKey = null; }
 $("#shClose").onclick = closeSheet; $("#veil").onclick = (e) => { if (e.target.id === "veil") closeSheet(); };
 addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#menu")?.remove(); } if (e.key === "/" && where === "lobby" && document.activeElement !== $("#chatIn")) { e.preventDefault(); openChat(); $("#emotes").hidden = false; } if (e.key === "Enter" && where === "lobby" && document.activeElement !== $("#chatIn") && $("#veil").hidden) { openChat(); $("#chatIn").focus(); } });
@@ -316,7 +366,7 @@ function render(k, extra) {
     const venue = k === "meadhall" ? "mead" : k === "dwarf" ? "dwarf" : null;
     P.innerHTML = `${k === "dwarf" ? `<p class="lead">The dwarves pay <b>92%</b> of a crop's value in ETH. The other 8% goes to the Mead Co-op.</p>` : k === "meadhall" ? `<p class="lead">The Mead Hall pays <b>94%</b> of a crop's value in $MEAD${ME.practice ? " (test price)" : ", bought tax-free through the Co-op"}. The other 6% goes to the Co-op.</p>` : `<p class="lead">Seeds go in the soil at your Field. Sell crops at the Dwarf Exchange (ETH) or the Mead Hall ($MEAD), both in the Lobby or right here.</p>`}
       ${ME.sealed.length ? `<div class="card">${img(packArt(ME.sealed[0].tier))}<div class="t"><b>Opening ${ME.sealed.length} pack(s)…</b><small>waiting for the drand beacon</small></div></div>` : ""}
-      ${!venue ? `<div class="h3">Seeds (${ME.seeds.length})</div><div class="seeds">${ME.seeds.map((s) => `<div class="seed" data-plant="${s.id}"><img src="${cv2url(seedBag(s.tier, s.crop))}" alt=""><b class="r-${s.rarity}">${esc(s.crop)}</b><small>${s.rarity} · ${ms(s.growMs)}</small></div>`).join("") || `<p class="empty">No seeds. Buy a pack at Freyr's Barn.</p>`}</div>` : ""}
+      ${!venue ? `<div class="h3">Seeds (${ME.seeds.length})</div><div class="seeds">${ME.seeds.map((s) => `<div class="seed${pendingSeeds.has(s.id) ? " busy" : ""}" data-plant="${s.id}"><img src="${cv2url(seedBag(s.tier, s.crop))}" alt=""><b class="r-${s.rarity}">${esc(s.crop)}</b><small>${s.rarity} · ${ms(s.growMs)}</small></div>`).join("") || `<p class="empty">No seeds. Buy a pack at Freyr's Barn.</p>`}</div>` : ""}
       <div class="h3">Crops (${ME.bag.length})</div>
       ${ME.bag.map((c) => `<div class="card click ${selCrops.has(c.id) ? "sel" : ""}" data-crop="${c.id}">${img(crop(c.name))}<div class="t"><b class="r-${c.rarity}">${esc(c.name)}</b><small><span class="tagr ${c.rarity}">${c.rarity}</span>${c.brewed ? ` <span class="tagr mead">mead</span>` : ""} worth ${fmt(c.value)} Ξ</small></div></div>`).join("") || `<p class="empty">Nothing harvested yet.</p>`}
       ${ME.bag.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn plain" data-all>${selCrops.size === ME.bag.length ? "Clear" : "Select all"}</button><span style="flex:1"></span>
@@ -324,7 +374,7 @@ function render(k, extra) {
         ${venue !== "dwarf" ? `<button class="btn" data-sell="mead" ${selCrops.size ? "" : "disabled"}>Sell ${selCrops.size} for $MEAD</button>` : ""}</div>` : ""}
       <div id="claimBox"></div>
       ${ME.claimEth ? `<p class="lead" style="margin-top:12px">Dwarf Exchange balance: ${fmt(ME.claimEth)} ETH${ME.practice ? " (test)" : ""}</p>` : ""}`;
-    P.querySelectorAll("[data-plant]").forEach((b) => (b.onclick = () => { const s = ME.seeds.find((x) => x.id === +b.dataset.plant), free = [...Array(25).keys()].find((i) => !ME.plot.some((p) => p.slot === i)); if (where !== "field") return toast("Seeds are planted at your Field. Sail home first."); if (free == null) return toast("Every slot is growing something.", true); plant(s.id, free); }));
+    P.querySelectorAll("[data-plant]").forEach((b) => (b.onclick = () => { const s = ME.seeds.find((x) => x.id === +b.dataset.plant), free = [...Array(25).keys()].find((i) => !ME.plot.some((p) => p.slot === i) && !pendingSlots.has(i)); if (pendingSeeds.has(s.id)) return; if (where !== "field") return toast("Seeds are planted at your Field. Sail home first."); if (free == null) return toast("Every slot is growing something.", true); b.classList.add("busy"); plant(s.id, free); }));
     P.querySelectorAll("[data-crop]").forEach((r) => (r.onclick = () => { const id = +r.dataset.crop; selCrops.has(id) ? selCrops.delete(id) : selCrops.add(id); render(k); }));
     P.querySelector("[data-all]")?.addEventListener("click", () => { if (selCrops.size === ME.bag.length) selCrops.clear(); else ME.bag.forEach((c) => selCrops.add(c.id)); render(k); });
     P.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => act(() => api("/api/sell", { ids: [...selCrops], venue: b.dataset.sell }), (r) => { sfx("coin"); selCrops.clear(); return b.dataset.sell === "dwarf" ? `Sold ${r.sold} crop(s) for ${fmt(r.eth)} ETH.` : r.mead != null ? `Sold ${r.sold} crop(s) for ${fmt(r.mead, 0)} MEAD.` : `Sold ${r.sold} crop(s). Claim your $MEAD below.`; })));
@@ -377,6 +427,16 @@ function render(k, extra) {
   }
   if (k === "lands") return renderLands(P);
   if (k === "ranks") return renderRanks(P);
+  if (k === "invite") {
+    if (!INV) { P.innerHTML = `<p class="lead">Loading your invite link…</p>`; loadInvite().then(() => sheetKey === "invite" && render("invite")); return; }
+    P.innerHTML = `<p class="lead">Bring your friends to Midgard. When a farmer joins with your link and opens their first seed pack, <b>you both get ${INV.dew} Idunn's Dew</b>.</p>
+      <div class="invlink"><input class="in" id="invUrl" readonly value="${esc(inviteURL())}"><button class="btn" data-copyinv>Copy</button></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn blue" data-shareinv>Share on X</button></div>
+      <div class="grid2" style="margin-top:14px"><div class="stat"><span>Joined with your link</span><strong>${INV.joined}</strong></div><div class="stat"><span>Opened a pack (rewarded)</span><strong>${INV.rewarded} / ${INV.cap}</strong></div></div>
+      <p class="lead" style="margin-top:10px;font-size:13px">Invites work for new farmers before their first pack. You are rewarded for up to ${INV.cap} farmers; the farmers you invite always get their Dew. The best inviters stand on Odin's statue (Ranks · Hearth-friends).</p>`;
+    P.querySelector("[data-copyinv]").onclick = async () => { try { await navigator.clipboard.writeText(inviteURL()); toast("Invite link copied"); } catch { $("#invUrl").select(); toast("Select the link and copy it"); } };
+    P.querySelector("[data-shareinv]").onclick = () => shareX(`The gods feast in Asgard. Someone has to grow the food 🌾\n\nI'm farming in Midgard Harvest, a cozy Norse farm on Robinhood Chain. Join with my link and we both get Idunn's Dew 👇\n${inviteURL()}`);
+  }
   if (k === "ravens") {
     const e = ME.errands, left = ms(e.resetsAt - gnow()).replace(/ \d+s$/, "");
     P.innerHTML = `<p class="lead">Odin's ravens fly over the Nine Worlds every day and bring him news. Today they have three errands for you. Each one gives <b>1 Idunn's Dew</b>, and all three give one more.</p>
@@ -425,8 +485,9 @@ function render(k, extra) {
   if (k === "postcard") {
     const shot = scene?.snapshot();
     P.innerHTML = `<p class="lead">A snapshot of ${where === "lobby" ? "the Lobby" : "your Field"}, framed and ready to share.</p><div class="postcard" id="pc"></div>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn green" data-save>Save</button><button class="btn plain" data-copy>Copy</button></div>`;
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn green" data-save>Save</button><button class="btn plain" data-copy>Copy</button><button class="btn blue" data-sharepc>Share on X</button></div><p class="lead" style="font-size:12px;margin-top:6px">Save or copy the postcard first, then attach it to your post.</p>`;
     makePostcard(shot).then((url) => { $("#pc").innerHTML = `<img src="${url}" alt="Postcard">`; sfx("click", 0.25);
+      P.querySelector("[data-sharepc]").onclick = async () => { await loadInvite(); shareX(`My little farm in Midgard 🌾 (🌾,🐍)\n\nA cozy Norse farm on Robinhood Chain. Come be my neighbour 👇\n${inviteURL()}`); };
       P.querySelector("[data-save]").onclick = () => { const a = document.createElement("a"); a.href = url; a.download = "midgard-harvest-postcard.png"; a.click(); toast("Postcard saved"); };
       P.querySelector("[data-copy]").onclick = async () => { try { const b = await (await fetch(url)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); toast("Postcard copied"); } catch { toast("Couldn't copy the postcard. Use Save.", true); } }; });
   }
@@ -448,6 +509,7 @@ function render(k, extra) {
       ${nameNext > Date.now() ? `<p class="lead" style="font-size:13px;margin-top:6px">Next change in ${ms(nameNext - Date.now())}</p>` : ""}
       <div class="h3">Look</div><div class="seeds" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))">${Array.from({ length: AVATARS }, (_, i) => `<div class="seed" data-av="${i}" style="padding:6px;${profile?.avatar === i ? "border-color:var(--orange)" : ""}"><img src="/assets/chars/f${i}.png" style="width:48px;height:48px" alt=""></div>`).join("")}</div>
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn plain" data-mute>${muted ? "Sound off" : "Sound on"}</button><button class="btn plain" data-names>${showNames ? "Hide the other players" : "Show the other players"}</button><span style="flex:1"></span><button class="btn red" data-out>Sign out</button></div>
+      ${ME.sagas ? `<div class="h3">Sagas · ${ME.sagas.earned}/${ME.sagas.total}</div><div class="sagas">${ME.sagas.list.map((x) => `<div class="saga ${x.at ? "" : "locked"}"><div class="medal ${x.at ? "earned" : ""}"><img src="${iconURL(SAGA_ICON[x.id] || "rune")}" alt=""></div><div><b>${esc(x.name)}</b><small>${esc(x.text)}</small></div></div>`).join("")}</div>` : ""}
       <p class="lead" style="margin-top:12px;font-size:13px">Wallet ${ME.wallet}</p>`;
     P.querySelectorAll("[data-av]").forEach((b) => (b.onclick = () => saveProfile({ avatar: +b.dataset.av })));
     P.querySelector("[data-name]").onclick = () => saveProfile({ name: $("#nm").value });
@@ -474,7 +536,9 @@ async function makePostcard(shot) {
 }
 
 // ---------- planting / harvesting at the Field ----------
-function plant(seed, slot) { act(() => api("/api/plant", { pack: seed, slot }), (r) => { sfx("grass", 0.4); return r.tended ? `Planted! It also tends deed #${r.tended} for 7 days.` : "Planted! Come back when it's ripe."; }); }
+// seeds and slots on their way to the server: quick taps must not pick the same slot or seed twice
+const pendingSlots = new Set(), pendingSeeds = new Set();
+function plant(seed, slot) { pendingSlots.add(slot); pendingSeeds.add(seed); return act(() => api("/api/plant", { pack: seed, slot }), (r) => { sfx("grass", 0.4); return r.tended ? `Planted! It also tends deed #${r.tended} for 7 days.` : "Planted! Come back when it's ripe."; }).finally(() => { pendingSlots.delete(slot); pendingSeeds.delete(seed); }); }
 function harvest(slot) { act(() => api("/api/harvest", { slot }), (r) => { sfx("coin"); const h = r.harvested[0]; return `Harvested ${h.name} (${h.rarity})${h.boarDigging ? " · Gullinbursti is sniffing…" : ""}`; }); }
 function onPlot(slot) {
   if (!ME) return; const s = ME.plot.find((x) => x.slot === slot);
@@ -491,6 +555,13 @@ function showRip() {
     <div class="ba"><img src="${cv2url(crop(s.crop))}" style="width:72px;height:72px;image-rendering:pixelated" alt=""><b>${esc(s.crop)}</b><span class="tagr ${s.rarity}">${s.rarity}</span></div></div></div>`).join("");
   let left = list.length;
   $("#cards").querySelectorAll(".flip").forEach((f) => (f.onclick = () => { if (f.classList.contains("open")) return; const s = list[+f.dataset.i]; f.querySelector(".fa img").src = cv2url(packArt(s.tier, true)); setTimeout(() => f.classList.add("open"), 180); sfx(["legendary", "mythic", "epic"].includes(s.rarity) ? "bonus" : "click", 0.35); if (!--left) $("#ripTitle").textContent = "Fresh seeds for your field!"; }));
+  const RANK = ["common", "uncommon", "rare", "epic", "legendary", "mythic"], best = [...list].sort((a, b) => RANK.indexOf(b.rarity) - RANK.indexOf(a.rarity))[0];
+  $("#ripShare").hidden = true;
+  if (best && RANK.indexOf(best.rarity) >= 3) {
+    const showShare = () => { if ([...$("#cards").querySelectorAll(".flip")].every((f) => f.classList.contains("open"))) $("#ripShare").hidden = false; };
+    $("#cards").addEventListener("click", () => setTimeout(showShare, 900)); $("#ripAll").addEventListener("click", () => setTimeout(showShare, 900 + list.length * 90));
+    $("#ripShare").onclick = async () => { await loadInvite(); shareX(`Just pulled ${/^[aeiou]/i.test(best.rarity) ? "an" : "a"} ${best.rarity[0].toUpperCase() + best.rarity.slice(1)} ${best.crop} from a seed pack in Midgard Harvest (🌾,🐍)\n\nRolled with the public drand beacon. Come try your luck 👇\n${inviteURL()}`); };
+  }
   $("#ripAll").onclick = () => $("#cards").querySelectorAll(".flip:not(.open)").forEach((f, i) => setTimeout(() => f.click(), i * 90));
   $("#ripDone").textContent = "Done"; $("#ripDone").onclick = () => { $("#rip").hidden = true; showRip(); if (where === "field" && ME.seeds.length) toast("Tap an empty soil tile to plant."); };
 }
@@ -536,7 +607,7 @@ async function renderLands(P) {
 }
 async function renderRanks(P) {
   const R = await api("/api/ranks").catch(() => null); if (!R || sheetKey !== "ranks") return;
-  const tabs = { harvest: ["All-time harvest", (r) => `${r.n} crops · ${fmt(r.v)} Ξ`], week: ["This week", (r) => `${r.n} crops · ${fmt(r.v)} Ξ`], stones: ["Rune Stones", (r) => `${r.n} stones · ${fmt(r.v, 0)} MEAD`], boars: ["Boar level", (r) => `level ${r.n}`], brewers: ["Mead brewers", (r) => `${r.n} mead · ${fmt(r.v)} Ξ this week`] };
+  const tabs = { harvest: ["All-time harvest", (r) => `${r.n} crops · ${fmt(r.v)} Ξ`], week: ["This week", (r) => `${r.n} crops · ${fmt(r.v)} Ξ`], stones: ["Rune Stones", (r) => `${r.n} stones · ${fmt(r.v, 0)} MEAD`], boars: ["Boar level", (r) => `level ${r.n}`], brewers: ["Mead brewers", (r) => `${r.n} mead · ${fmt(r.v)} Ξ this week`], sagas: ["Sagas", (r) => `${r.n} sagas`], friends: ["Hearth-friends", (r) => `${r.n} farmer${r.n === 1 ? "" : "s"} invited`] };
   const rows = R[rankTab] || [], medal = ["#f2c94c", "#c7d0de", "#d39a5a"];
   P.innerHTML = `<p class="lead">The statue remembers the best farmers in Midgard. ${R.online} farmer${R.online === 1 ? "" : "s"} in the Lobby right now.</p>
     <div class="seg" style="flex-wrap:wrap">${Object.entries(tabs).map(([k, [n]]) => `<button data-rt="${k}" class="${k === rankTab ? "on" : ""}">${n}</button>`).join("")}</div>

@@ -11,6 +11,7 @@ import { createChain, signerKey } from "./chain.js";
 import { attachLands } from "../game/lands.js";
 import { attachLobby } from "./lobby.js";
 import { attachMidgard } from "../game/midgard.js";
+import { attachSocial, SAGAS } from "../game/social.js";
 import * as R from "../game/rules.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url)), WEB = path.join(ROOT, "web");
@@ -27,6 +28,7 @@ const game = createEngine({ chain: !PRACTICE, // practice and live never share a
 const lands = attachLands(game, { now, chain: !PRACTICE });
 game.hooks.onPlant = lands.tend;
 const midgard = attachMidgard(game, { now }); game.hooks.chore = midgard.chore;   // weather, the ravens' errands, mead barrels
+const social = attachSocial(game, { now });   // invite links and Sagas
 
 // in live mode the server watches the contracts and signs claims; in practice mode nothing touches the chain
 const chain = PRACTICE ? null : createChain({ game, lands, dataDir: DATA });
@@ -71,11 +73,13 @@ function ranks() {
   const weekly = q("SELECT wallet, COUNT(*) AS n, SUM(value) AS v FROM crops WHERE harvested >= ? GROUP BY wallet ORDER BY v DESC LIMIT 10", week);
   const stones = q("SELECT wallet, COUNT(*) AS n, SUM(COALESCE(amount, 0)) AS v FROM stones GROUP BY wallet ORDER BY n DESC, v DESC LIMIT 10");
   const boars = q("SELECT wallet, level AS n FROM boars ORDER BY level DESC, bought ASC LIMIT 10");
+  const sagaRank = q("SELECT wallet, COUNT(*) AS n, MAX(at) AS last FROM sagas GROUP BY wallet ORDER BY n DESC, last ASC LIMIT 10");
+  const friends = q("SELECT by AS wallet, COUNT(*) AS n FROM invited WHERE paid = 1 GROUP BY by ORDER BY n DESC, MIN(at) ASC LIMIT 10");
   const brewers = q("SELECT wallet, COUNT(*) AS n, SUM(value) AS v FROM crops WHERE brewed >= ? GROUP BY wallet ORDER BY n DESC, v DESC LIMIT 10", week);
-  const ws = [...new Set([...harvest, ...weekly, ...stones, ...boars, ...brewers].map((r) => r.wallet))], names = lobby.names(ws);
+  const ws = [...new Set([...harvest, ...weekly, ...stones, ...boars, ...brewers, ...sagaRank, ...friends].map((r) => r.wallet))], names = lobby.names(ws);
   const tag = (rows, val) => rows.map((r, i) => ({ rank: i + 1, name: names[r.wallet], short: r.wallet.slice(0, 6) + "…" + r.wallet.slice(-4), n: r.n, v: val ? val(r) : undefined }));
   const E = (r) => r.v / 1e6;
-  return (rankCache = { at: Date.now(), v: { harvest: tag(harvest, E), week: tag(weekly, E), stones: tag(stones, (r) => r.v), boars: tag(boars), brewers: tag(brewers, E), online: lobby.online() } }).v;
+  return (rankCache = { at: Date.now(), v: { harvest: tag(harvest, E), week: tag(weekly, E), stones: tag(stones, (r) => r.v), boars: tag(boars), brewers: tag(brewers, E), sagas: tag(sagaRank), friends: tag(friends), online: lobby.online() } }).v;
 }
 
 // ---------- live news: rare seeds and Rune Stones, for the landing page and the Asgard chat ----------
@@ -85,22 +89,37 @@ function news(w, seeds = [], stones = []) {
   for (const s of seeds) if (BIG.has(s.rarity)) push({ kind: "seed", rarity: s.rarity, text: `${name()} opened ${an(s.rarity)} ${s.crop}!` }, s.rarity !== "epic");
   for (const st of stones) push({ kind: "stone", rarity: st.rarity, text: `Gullinbursti dug up ${an(st.rarity)} Rune Stone for ${name()}!` }, true);
 }
+const LOUD_SAGAS = new Set(["mythic", "boar-5", "master-brewer", "hundred", "full-field"]);
+function sagaNews(w, fresh = []) {
+  for (const id of fresh) { const s = SAGAS.find((x) => x.id === id); if (s) push({ kind: "saga", text: `${lobby.names([w])[w]} earned the Saga "${s.name}"!` }, LOUD_SAGAS.has(id)); }
+}
 function push(item, loud) { FEED.push({ ...item, at: Date.now() }); if (FEED.length > 50) FEED.shift(); if (loud) lobby.announce(item.text); }
 
 // ---------- http ----------
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".webp": "image/webp" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".webp": "image/webp", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".txt": "text/plain; charset=utf-8" };
 const send = (res, code, o, extra = {}) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store", ...extra }); res.end(JSON.stringify(o)); };
 const body = (req) => new Promise((ok, no) => { let s = ""; req.on("data", (d) => { s += d; if (s.length > 20000) { no(Object.assign(new Error("Too large."), { status: 413 })); req.destroy(); } }); req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch { no(Object.assign(new Error("Body must be JSON."), { status: 400 })); } }); });
 const hits = new Map();
 function limited(req, n = 120) { const k = String(req.headers["x-real-ip"] || req.socket.remoteAddress), t = Date.now(), a = (hits.get(k) || []).filter((x) => t - x < 60_000); a.push(t); hits.set(k, a); if (hits.size > 20000) hits.clear(); return a.length > n; }
 const sameOrigin = (req) => { try { return new URL(req.headers.origin || "").host === req.headers.host; } catch { return false; } };
 
-function file(res, p) {
+function file(res, p, req) {
   if (p === "/") p = "/index.html"; else if (p.endsWith("/")) p = p.slice(0, -1);
   if (!path.extname(p)) p += ".html";   // /play, /docs, /deploy, /proof
   if (p === "/styleboard.html" || p === "/meta-art.html") { res.writeHead(404); return res.end(); }
   let rel; try { rel = decodeURIComponent(p); } catch { res.writeHead(400); return res.end(); }   // a broken %-escape is a bad request, not a crash
   const f = path.join(WEB, rel); if (!f.startsWith(WEB + path.sep)) { res.writeHead(404); return res.end(); }
+  if (path.extname(f) === ".mp4") {   // videos: byte ranges, which Safari needs to play them
+    return fs.stat(f, (e, st) => {
+      if (e || !st.isFile()) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("Not found"); }
+      const h = { "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" };
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req?.headers.range || "");
+      if (!m) { res.writeHead(200, { ...h, "content-length": st.size }); return fs.createReadStream(f).pipe(res); }
+      let a = m[1] === "" ? st.size - Number(m[2]) : Number(m[1]), b = m[1] === "" || m[2] === "" ? st.size - 1 : Math.min(Number(m[2]), st.size - 1);
+      if (!(a >= 0 && a <= b && b < st.size)) { res.writeHead(416, { "content-range": `bytes */${st.size}` }); return res.end(); }
+      res.writeHead(206, { ...h, "content-range": `bytes ${a}-${b}/${st.size}`, "content-length": b - a + 1 }); fs.createReadStream(f, { start: a, end: b }).pipe(res);
+    });
+  }
   fs.readFile(f, (e, b) => { if (e) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("Not found"); }
     const ext = path.extname(f); res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": ext === ".html" ? "no-cache" : "public, max-age=3600", "x-content-type-options": "nosniff", ...(ext === ".html" ? { "x-frame-options": "DENY" } : {}) }); res.end(b); });
 }
@@ -117,7 +136,8 @@ async function api(req, res, p) {
   if (k === "POST /api/auth/verify") { const b = await body(req), t = verify(b.wallet, b.nonce, b.signature); return send(res, 200, { ok: true }, { "set-cookie": `${COOKIE}=${t}; Path=/; Max-Age=${30 * 86400}; HttpOnly; SameSite=Strict${req.headers["x-forwarded-proto"] === "https" || process.env.SECURE_COOKIE === "1" ? "; Secure" : ""}` }); }
   if (k === "POST /api/auth/logout") { const t = (/(?:^|;s*)mh_s=([0-9a-f]{64})/.exec(req.headers.cookie || "") || [])[1]; if (t) sessions.delete(hash(t)); } if (k === "POST /api/auth/logout") return send(res, 200, { ok: true }, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict` });
   const w = who(req); if (!w) return send(res, 401, { error: "Sign in first." });
-  if (k === "GET /api/me") { const seeds = await game.reveal(w); const stones = await game.resolveDigs(w); news(w, seeds, stones); return send(res, 200, { ...game.state(w), errands: midgard.errands(w), barrel: midgard.barrel(w), weather: midgard.weather(), revealed: seeds, practice: PRACTICE, speed: SPEED }); }
+  if (k === "GET /api/me") { const seeds = await game.reveal(w); const stones = await game.resolveDigs(w); news(w, seeds, stones);
+    social.settleInvite(w); const sg = social.sagas(w); sagaNews(w, sg.fresh); return send(res, 200, { ...game.state(w), errands: midgard.errands(w), barrel: midgard.barrel(w), sagas: sg, weather: midgard.weather(), revealed: seeds, practice: PRACTICE, speed: SPEED }); }
   const b = req.method === "POST" ? await body(req) : {};
   if (k === "POST /api/packs/buy") { if (!PRACTICE) return send(res, 409, { error: "Buy packs with your wallet at Freyr's Barn." }); return send(res, 200, game.buyPacks(w, b.tier, b.qty)); }
   if (k === "GET /api/claims") return send(res, 200, chain ? (await chain.claims(w)) || { live: false } : { live: false });
@@ -141,6 +161,8 @@ async function api(req, res, p) {
   if (k === "POST /api/ravens/claim") return send(res, 200, midgard.claimErrand(w, b.idx));
   if (k === "POST /api/brew") return send(res, 200, midgard.brew(w, b.ids));
   if (k === "POST /api/brew/tap") return send(res, 200, midgard.tapBarrel(w));
+  if (k === "GET /api/invite") return send(res, 200, social.invites(w));
+  if (k === "POST /api/invite/accept") return send(res, 200, social.accept(w, b.code));
   if (k === "POST /api/harvest") {
     const slots = b.slot === "all" ? game.state(w).plot.filter((s) => s.ripeNow).map((s) => s.slot) : [b.slot];
     const out = slots.map((s) => game.harvest(w, s)); return send(res, 200, { harvested: out });
@@ -164,10 +186,10 @@ const server = http.createServer(async (req, res) => {
         image: `${base}/img/deed-${names[r]}.png`, attributes: r ? [{ trait_type: "Rarity", value: ["", "Common", "Rare", "Epic", "Legendary", "Mythic"][r] },
           { trait_type: "Realm", value: ["", "Midgard", "Niflheim", "Muspelheim", "Alfheim", "Asgard"][r] }, { trait_type: "Fertility", value: 4 + r, display_type: "number" }] : [{ trait_type: "Rarity", value: "Unrevealed" }] }, { "cache-control": "public, max-age=300" });
     }
-    if (p.startsWith("/api/")) return await api(req, res, p); if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "Method not allowed." }); return file(res, p); }
+    if (p.startsWith("/api/")) return await api(req, res, p); if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "Method not allowed." }); return file(res, p, req); }
   catch (e) { if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : "Something went wrong." }); if (!e.status) console.error(e); }
 });
-const lobby = attachLobby(server, { db: game.db, who, hasPlayed: (w) => !!game.db.prepare("SELECT 1 FROM packs WHERE wallet = ? LIMIT 1").get(w) });
+const lobby = attachLobby(server, { db: game.db, who, hasPlayed: (w) => !!game.db.prepare("SELECT 1 FROM packs WHERE wallet = ? LIMIT 1").get(w), onJoin: (w) => midgard.chore(w, "asgard", 1) });
 server.listen(PORT, HOST, () => console.log(`Midgard Harvest on http://${HOST}:${PORT} · ${PRACTICE ? "PRACTICE (test ETH)" : "live"}`));
 
 setInterval(() => { game.settle().catch((e) => console.error("settle", e.message)); try { lands.settleRewards(); } catch (e) { console.error("rewards", e.message); } }, 60_000).unref?.();
