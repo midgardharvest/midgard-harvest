@@ -31,6 +31,7 @@
   <div class="card"><b>Contracts on Robinhood Chain</b><table id="addrs"></table></div>
 </div>
 <script type="module">
+import { getWallet } from "/wallet.js";
 const $ = (s) => document.querySelector(s), fmt = (n, d = 4) => n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
 let D = null;
 async function load() {
@@ -46,9 +47,9 @@ async function load() {
 }
 document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = async () => {
   try {
-    if (!D?.contracts) throw new Error("Not live yet."); if (!window.ethereum) throw new Error("No wallet found.");
+    if (!D?.contracts) throw new Error("Not live yet."); 
     const { ethers } = await import("https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm");
-    const bp = new ethers.BrowserProvider(window.ethereum); await bp.send("eth_requestAccounts", []); const sg = await bp.getSigner();
+    const bp = new ethers.BrowserProvider((await getWallet()).provider); await bp.send("eth_requestAccounts", []); const sg = await bp.getSigner();
     const map = { buy: [D.contracts.coop, "function buy()"], distribute: [D.contracts.hook, "function distribute()"], sweep: [D.contracts.barn, "function sweep()"] }[b.dataset.act];
     const c = new ethers.Contract(map[0], [map[1]], sg); $("#actMsg").textContent = "Confirm in your wallet…";
     await (await c[b.dataset.act]()).wait(); $("#actMsg").textContent = "Done."; load();

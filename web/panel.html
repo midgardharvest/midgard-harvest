@@ -35,7 +35,7 @@
   <div class="box gate" id="gate"><p id="gateMsg">Connect the owner wallet to continue.</p><button class="btn" id="connect">Connect wallet</button></div>
 
   <div id="panel" hidden>
-    <div class="box" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div style="font:700 14px var(--font-head);color:var(--ink2)">Signed in as <span id="who" class="ca" style="display:inline;padding:2px 8px"></span></div><button class="btn plain sm" id="out">Sign out</button></div></div>
+    <div class="box" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div style="font:700 14px var(--font-head);color:var(--ink2)">Signed in as <span id="who" class="ca" style="display:inline;padding:2px 8px"></span></div><div class="row"><button class="btn plain sm" id="switch">Switch wallet</button><button class="btn plain sm" id="out">Sign out</button></div></div></div>
 
     <div class="box" style="margin-bottom:16px">
       <h2><span class="n">1</span>Post the CA</h2>
@@ -69,6 +69,7 @@
   </div>
 </div>
 <script type="module">
+import { getWallet, forgetWallet, walletName } from "/wallet.js";
 const $ = (s) => document.querySelector(s);
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const n = (x, d = 0) => Number(x || 0).toLocaleString("en-US", { maximumFractionDigits: d });
@@ -80,8 +81,8 @@ const say = (id, text, kind = "") => { const m = $(id); m.textContent = text; m.
 let ME = null, VIEW = null, Q = null, account = null;
 
 // ---------- wallet ----------
-async function wallet() {
-  const eth = window.ethereum; if (!eth) throw new Error("No wallet found. Install MetaMask or Rabby, or open this page in your wallet app.");
+async function wallet(force = false) {
+  const eth = (await getWallet({ force })).provider;
   [account] = await eth.request({ method: "eth_requestAccounts" }); return eth;
 }
 async function onChain(eth) {
@@ -107,7 +108,7 @@ async function sendTx(tx, msgId) {
 
 // ---------- sign-in (the same wallet sign-in as the game) ----------
 async function signIn() {
-  const eth = await wallet();
+  const eth = await wallet(true);   // always let the owner pick the wallet when signing in
   const { nonce, message } = await api("/api/auth/nonce", { wallet: account });
   const hex = "0x" + [...new TextEncoder().encode(message)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const signature = await eth.request({ method: "personal_sign", params: [hex, account] });
@@ -119,7 +120,7 @@ async function boot() {
     try { await api("/api/panel/claim", { key: (location.pathname.match(/owner-([0-9a-f]+)/) || [])[1] }); ME = await api("/api/panel/me"); } catch (e) { return showGate(e.message, true); }
   }
   if (!ME.owner) return showGate(ME.ownersSet ? "This wallet (" + ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + ") is not an owner of the panel. Sign out and connect the owner wallet." : "No owner wallet is set on the server yet. The operator adds the owner wallet first, then it can sign in here.", true);
-  $("#gate").hidden = true; $("#panel").hidden = false; $("#who").textContent = ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4);
+  $("#gate").hidden = true; $("#panel").hidden = false; $("#who").textContent = ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + (walletName() ? " · " + walletName() : "");
   await refresh();
 }
 function showGate(text, outBtn) {
@@ -127,11 +128,12 @@ function showGate(text, outBtn) {
   $("#connect").textContent = outBtn ? "Sign out" : "Connect wallet"; $("#connect").dataset.out = outBtn ? "1" : "";
 }
 $("#connect").onclick = async () => {
-  if ($("#connect").dataset.out) { await api("/api/auth/logout", {}).catch(() => {}); return showGate(); }
+  if ($("#connect").dataset.out) { await api("/api/auth/logout", {}).catch(() => {}); forgetWallet(); return showGate(); }
   try { $("#connect").disabled = true; $("#gateMsg").textContent = "Check your wallet…"; await signIn(); await boot(); }
   catch (e) { $("#gateMsg").textContent = e.code === 4001 ? "Cancelled in the wallet." : e.message; } finally { $("#connect").disabled = false; }
 };
 $("#out").onclick = async () => { await api("/api/auth/logout", {}).catch(() => {}); showGate(); };
+$("#switch").onclick = async () => { await api("/api/auth/logout", {}).catch(() => {}); forgetWallet(); showGate("Pick the wallet you want to use."); $("#connect").click(); };
 
 // ---------- what is set, and the burn log ----------
 async function refresh() {

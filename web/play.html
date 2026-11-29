@@ -183,6 +183,7 @@
 
 <div class="sagapop" id="sagaPop" hidden><div class="medal earned" id="spMedal"><img id="spIcon" alt=""></div><div class="t"><small>Saga earned</small><b id="spName"></b><span id="spText"></span></div><button class="btn sm blue" id="spShare">Share</button><button class="x" id="spClose" aria-label="Close">×</button></div>
 <script type="module">
+import { getWallet } from "/wallet.js";
 import { crop, stage, seedBag, packArt, submark, emblem, iconURL, TIERS, hat, pet } from "/art.js";
 import { loadAssets, lobbyMap, fieldMap, createScene, AVATARS } from "/world.js";
 const $ = (s) => document.querySelector(s);
@@ -210,7 +211,7 @@ const act = async (fn, ok) => { try { const r = await fn(); if (ok) toast(typeof
 // ---------- chain (live mode): purchases and claims are signed by the player's wallet ----------
 let EX = null; const ethersLib = async () => (EX ||= await import("https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm"));
 async function sendTx(to, data, value = 0n) {
-  const eth = window.ethereum; if (!eth) throw new Error("No wallet found.");
+  const eth = (await getWallet()).provider;
   const [from] = await eth.request({ method: "eth_requestAccounts" });
   if (parseInt(await eth.request({ method: "eth_chainId" }), 16) !== 4663) {
     try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1237" }] }); }
@@ -231,7 +232,7 @@ const wei = (eth) => BigInt(Math.round(eth * 1e9)) * 10n ** 9n;
 // ---------- sign-in ----------
 function gate() { $("#gate").hidden = false; }
 $("#gateBtn").onclick = async () => {
-  const eth = window.ethereum; if (!eth) { $("#gateMsg").textContent = "No wallet found. Install MetaMask or Rabby, or open this page in your wallet app."; return; }
+  let eth; try { eth = (await getWallet({ force: true })).provider; } catch (e) { $("#gateMsg").textContent = e.code === 4001 ? "Pick a wallet to play." : e.message; return; }
   try {
     $("#gateBtn").disabled = true; $("#gateMsg").textContent = "Check your wallet…";
     const [a] = await eth.request({ method: "eth_requestAccounts" });
@@ -617,7 +618,7 @@ async function renderLands(P) {
     if (k === "test") return act(() => api("/api/lands/test-deed", {}), (r) => `You got deed #${r.id}: ${r.rarity}, Fertility ${r.fertility}.`).then(again);
     if (k === "fert") return act(() => api("/api/lands/fert", {}), (r) => `Collected ${r.fertilizer} Fertilizer.`).then(again);
     if (!live) { if (k === "rewards") return act(() => api("/api/lands/rewards", {}), (r) => `Claimed ${fmt(r.paid, 0)} MEAD.`).then(again); return act(() => api("/api/lands/" + k, { id }), "Done.").then(again); }
-    if (k === "mint") return act(async () => { const { ethers } = await ethersLib(); const raw = await window.ethereum.request({ method: "eth_call", params: [{ to: C.deed, data: new ethers.Interface(["function price() view returns (uint256)"]).encodeFunctionData("price") }, "latest"] }); return landTx(C.deed, "function mint(uint256 qty) payable", [1], BigInt(raw)); }, "Minted! Your deed appears here in a few seconds.");
+    if (k === "mint") return act(async () => { const { ethers } = await ethersLib(); const raw = await (await getWallet()).provider.request({ method: "eth_call", params: [{ to: C.deed, data: new ethers.Interface(["function price() view returns (uint256)"]).encodeFunctionData("price") }, "latest"] }); return landTx(C.deed, "function mint(uint256 qty) payable", [1], BigInt(raw)); }, "Minted! Your deed appears here in a few seconds.");
     if (k === "stake") return act(async () => { await landTx(C.deed, "function setApprovalForAll(address operator, bool approved)", [C.staking, true]); return landTx(C.staking, "function stake(uint256[] ids)", [[id]]); }, "Staked.");
     if (k === "unstake") return act(() => landTx(C.staking, "function unstake(uint256[] ids)", [[id]]), "Unstaked. The deed is back in your wallet.");
     if (k === "deck") return act(() => landTx(C.staking, "function buildDeck(uint256 id) payable", [id], 10n ** 16n), "Fert Deck built. It starts making Fertilizer now.");

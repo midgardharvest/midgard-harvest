@@ -39,6 +39,7 @@
 <div class="card" id="outCard" hidden><p class="msg">DONE. SEND THIS BLOCK TO THE OPERATOR (IT HOLDS ONLY PUBLIC ADDRESSES):</p><pre id="out"></pre></div>
 </div>
 <script type="module">
+import { getWallet } from "/wallet.js";
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
 // ?pm=&chain= exist only for testing on a local chain; the defaults are Robinhood Chain mainnet
 const Q = new URL(location).searchParams, PM = Q.get("pm") || "0x8366a39CC670B4001A1121B8F6A443A643e40951", CHAIN = BigInt(Q.get("chain") || 4663);
@@ -60,10 +61,10 @@ $("#go").onclick = async () => {
   $("#go").disabled = true;
   let i = -1;
   try {
-    if (!window.ethereum) throw new Error("No wallet in this browser.");
-    const bp = new ethers.BrowserProvider(window.ethereum); await bp.send("eth_requestAccounts", []);
+    const WP = (await getWallet({ force: i < 0 && !window.__picked })).provider; window.__picked = true;
+    const bp = new ethers.BrowserProvider(WP); await bp.send("eth_requestAccounts", []);
     if ((await bp.getNetwork()).chainId !== CHAIN) { try { await bp.send("wallet_switchEthereumChain", [{ chainId: "0x1237" }]); } catch { await bp.send("wallet_addEthereumChain", [{ chainId: "0x1237", chainName: "Robinhood Chain", rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }]); } }
-    const signer = await (new ethers.BrowserProvider(window.ethereum)).getSigner(), me = await signer.getAddress();
+    const signer = await (new ethers.BrowserProvider(WP)).getSigner(), me = await signer.getAddress();
     $("#who").textContent = "connected " + me.slice(0, 8) + "…";
     const owner = ethers.getAddress($("#owner").value.trim() || me), team = ethers.getAddress($("#team").value.trim() || owner), treasury = ethers.getAddress($("#treasury").value.trim() || owner), gameSigner = ethers.getAddress($("#signer").value.trim());
     const meadPerEth = Number($("#ethusd").value) / (Number($("#fdv").value) / 100_000_000);
