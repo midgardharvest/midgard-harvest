@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midgard Harvest · A cozy Norse farming game on Robinhood Chain</title>
+<meta name="description" content="The gods feast in Asgard. Someone has to grow the food. Farm Midgard, the world of men ringed by Jörmungandr, tame Gullinbursti and cross the Bifröst. A cozy Norse farming game on Robinhood Chain.">
+<meta property="og:title" content="Midgard Harvest"><meta property="og:description" content="The gods feast in Asgard. Someone has to grow the food. A cozy Norse farming game on Robinhood Chain."><meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="/img/og.png">
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  html,body{min-height:100%}
+  body{display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden}
+  #bg{position:fixed;inset:0;width:100%;height:100%;filter:blur(3px) saturate(.9) brightness(.62);transform:scale(1.04);opacity:0;transition:opacity 1s}
+  #bg.on{opacity:1}
+  .vignette{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(34,42,74,.15),rgba(34,42,74,.88) 75%);pointer-events:none}
+  .stars{position:fixed;inset:0;pointer-events:none}
+  main{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 16px 24px;text-align:center}
+  .logo{position:relative;display:inline-block;margin-bottom:14px;filter:drop-shadow(0 0 26px rgba(255,248,236,.35))}
+  .logo .w{display:block;font:700 clamp(58px,12vw,128px)/.88 var(--font-head);color:#fff;letter-spacing:1px;-webkit-text-stroke:clamp(10px,1.8vw,18px) var(--plum2);paint-order:stroke fill;text-shadow:0 clamp(5px,.9vw,9px) 0 #c7cde6}
+  .logo .w2{font-size:clamp(42px,8.4vw,92px);margin-top:2px}
+  .logo .gem{position:absolute;width:clamp(34px,5vw,54px);image-rendering:pixelated}
+  .logo .s{position:absolute;color:var(--plum2);font:700 clamp(26px,4vw,44px) var(--font-head);-webkit-text-stroke:5px #fff;paint-order:stroke fill}
+  .wm{width:min(620px,88vw);height:auto;display:block;margin:0 auto -6px}
+  .tag{font:700 clamp(22px,3.2vw,30px)/1.25 var(--font-head);color:#fff;text-shadow:0 3px 0 rgba(20,12,3,.35);margin:6px 0 26px}
+  .tag img{width:26px;height:26px;image-rendering:pixelated;vertical-align:-4px;margin-right:4px}
+  .sub2{color:#d8f3ff;font:700 17px var(--font-head);margin:-14px 0 24px;text-shadow:0 2px 0 rgba(20,12,3,.35)}
+  .note{color:#fff;opacity:.85;font:700 13px var(--font-head);margin-top:14px}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+  .stats div{background:rgba(255,248,236,.12);border:2px solid rgba(255,248,236,.25);color:#fff;border-radius:999px;padding:6px 14px;font:700 13px var(--font-head);backdrop-filter:blur(4px)}
+  .stats b{color:var(--orange)}
+  .foot{position:relative}
+  .how{position:relative;max-width:1100px;margin:0 auto;padding:10px 16px 40px}
+  .how h2{color:#fff;text-align:center;font-size:clamp(26px,4vw,38px);text-shadow:0 3px 0 rgba(20,12,3,.35);margin:0 0 18px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .step{background:var(--cream);border-radius:22px;box-shadow:var(--shadow);padding:18px 16px;text-align:center}
+  .step .art{width:84px;height:84px;image-rendering:pixelated;display:block;margin:0 auto 6px}
+  .step b{display:block;font:700 19px var(--font-head);color:var(--plum2);margin-bottom:4px}
+  .step p{margin:0;color:var(--ink2);font-size:14px}
+  .step .n{display:inline-block;background:var(--orange);color:var(--orange-ink);font:700 13px var(--font-head);border-radius:999px;padding:2px 10px;margin-bottom:8px;box-shadow:inset 0 -3px 0 var(--orange-d)}
+  .live{margin:22px auto 0;max-width:720px;background:rgba(255,248,236,.94);border-radius:22px;box-shadow:var(--shadow);padding:14px 18px}
+  .live .head{display:flex;align-items:center;gap:8px;font:700 16px var(--font-head);color:var(--plum2)}
+  .live .dot{width:10px;height:10px;border-radius:50%;background:#3fbf5a;box-shadow:0 0 0 0 rgba(63,191,90,.6);animation:pulse 1.6s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(63,191,90,0)}100%{box-shadow:0 0 0 0 rgba(63,191,90,0)}}
+  .live ul{list-style:none;margin:8px 0 0;padding:0;max-height:180px;overflow:auto}
+  .live li{padding:6px 0;border-top:2px solid var(--cream2);font-size:14px;color:var(--ink)}
+  .live li small{color:var(--muted);margin-left:6px}
+  .live .r-legendary,.live .r-mythic,.live .r-epic{font-weight:800}
+  @media (max-width:860px){.steps{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.steps{grid-template-columns:1fr}}
+</style></head>
+<body>
+<canvas id="bg"></canvas><div class="vignette"></div><canvas class="stars" id="stars"></canvas>
+<header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a>
+  <nav class="links"><a href="/" class="on">Home</a><a href="/docs">Docs</a><a href="/proof">Proof</a></nav></header>
+<main>
+  <h1 style="margin:0"><img class="wm" src="/img/wordmark.png" alt="Midgard Harvest"></h1>
+  <p class="tag">The gods feast in Asgard.<br>Someone has to grow the food.</p>
+  <p class="sub2">A cozy Norse farming game on Robinhood Chain</p>
+  <a class="btn big" href="/play?go=lobby">Join the Lobby</a>
+  <p class="note">Connect a wallet and sign one message to play.</p>
+  <div class="stats" id="stats" hidden></div>
+</main>
+<section class="how" aria-label="How it works">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><canvas class="art" id="a1" width="16" height="16"></canvas><b>Open seed packs</b><p>Buy a pack at Freyr's Barn and rip it open. A public drand beacon picks the seed, from Common to Mythic.</p></div>
+    <div class="step"><span class="n">2</span><canvas class="art" id="a2" width="16" height="16"></canvas><b>Farm Midgard</b><p>Plant on your 5 × 5 field, watch it grow, harvest and sell at the Dwarf Exchange (ETH) or Valhalla's Mead Hall ($MEAD).</p></div>
+    <div class="step"><span class="n">3</span><canvas class="art" id="a3" width="12" height="12"></canvas><b>Tame Gullinbursti</b><p>Freyr's golden boar digs up Rune Stones from your harvests. Every day's pool is shared by stone weight.</p></div>
+    <div class="step"><span class="n">4</span><img class="art" src="/img/emblem.png" alt=""><b>Meet in Asgard</b><p>Cross the Bifröst to the Lobby: chat, toss a coin in Mímir's Well, try to lift Mjölnir, climb Odin's ranks.</p></div>
+  </div>
+  <div class="live" id="live"><div class="head"><span class="dot"></span><span id="liveHead">Live from Midgard</span></div><ul id="feed"><li>Waiting for the first harvest of the day…</li></ul></div>
+</section>
+<footer class="foot"><nav><a href="/docs">Docs</a><a href="/docs#risks">Risks</a><a href="/proof">Proof</a><a href="#" id="xlink" hidden>X</a><a href="/docs#contracts">Official links</a></nav><small>© 2026 Midgard Harvest · pixel art: Ninja Adventure (CC0) + our own</small></footer>
+<script type="module">
+import { loadAssets, lobbyMap, renderStatic } from "/world.js";
+import { seedBag, crop, icon } from "/art.js";
+for (const [id, c] of [["a1", seedBag("rune", "Starbloom")], ["a2", crop("Moon Pumpkin")], ["a3", icon("gold")]]) { const el = document.getElementById(id); el.width = c.width; el.height = c.height; el.getContext("2d").drawImage(c, 0, 0); }
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function feed() {
+  const F = await fetch("/api/feed").then((r) => r.json()).catch(() => null); if (!F) return;
+  document.getElementById("liveHead").textContent = `Live from Midgard · ${F.online} farmer${F.online === 1 ? "" : "s"} in Asgard now`;
+  if (F.items.length) document.getElementById("feed").innerHTML = F.items.map((i) => `<li><span class="r-${esc(i.rarity)}">${esc(i.text)}</span><small>${ago(i.at)}</small></li>`).join("");
+}
+feed(); setInterval(feed, 20000);
+// live numbers and official links first: they must not wait for the backdrop art
+// live numbers
+fetch("/api/world").then((r) => r.json()).then((W) => {
+  if (W.links?.x) { const a = document.getElementById("xlink"); a.href = W.links.x; a.hidden = false; }
+  const s = document.getElementById("stats"); const n = (v, one, many) => `<b>${v}</b> ${v === 1 ? one : many}`; s.innerHTML = `<div>${n(W.farmers, "farmer", "farmers")}</div><div>${n(W.planted, "crop growing", "crops growing")}</div><div>${n(W.harvested, "harvest", "harvests")}</div>${W.practice ? `<div>Practice mode · test ETH</div>` : ""}`; s.hidden = false;
+}).catch(() => {});
+// stars
+const st = document.getElementById("stars"), sx = st.getContext("2d");
+function stars() { st.width = innerWidth; st.height = innerHeight; let s = 3; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 60; i++) { sx.fillStyle = `rgba(255,248,236,${0.25 + r() * 0.5})`; const z = r() < 0.15 ? 3 : 2; sx.fillRect(Math.floor(r() * st.width), Math.floor(r() * st.height), z, z); } }
+stars(); addEventListener("resize", stars);
+// the Lobby island as the backdrop (terrain + buildings + trees, no players)
+await loadAssets();
+const art = renderStatic(lobbyMap()), bg = document.getElementById("bg"), bx = bg.getContext("2d");
+const pad = 6 * 16, full = document.createElement("canvas"); full.width = art.width + pad * 2; full.height = art.height + pad * 2; const fx = full.getContext("2d");
+fx.fillStyle = "#4a93d6"; fx.fillRect(0, 0, full.width, full.height); fx.drawImage(art, pad, pad);
+function draw() { bg.width = innerWidth; bg.height = innerHeight; bx.imageSmoothingEnabled = false; const z = Math.max(bg.width / full.width, bg.height / full.height); const w = full.width * z, h = full.height * z; bx.drawImage(full, (bg.width - w) / 2, (bg.height - h) / 2, w, h); bg.classList.add("on"); }
+draw(); addEventListener("resize", draw);
+</script>
+</body></html>

@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Midgard Harvest · Play</title><link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .top{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:center;z-index:5;pointer-events:none}
+  .top>*{pointer-events:auto}
+  .brand{display:flex;align-items:center;gap:8px;background:var(--cream);border-radius:18px;padding:6px 14px 6px 8px;box-shadow:var(--shadow);text-decoration:none}
+  .brand img{width:38px;height:38px}
+  .brand b{font:700 17px var(--font-head);color:var(--plum2)}
+  .place{font:700 14px var(--font-head);background:var(--plum2);color:#fff;border-radius:999px;padding:7px 14px;box-shadow:var(--shadow)}
+  .sp{flex:1}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--cream);border-radius:999px;padding:6px 12px 6px 8px;box-shadow:var(--shadow);font:700 14px var(--font-head);white-space:nowrap;border:0;color:var(--ink);cursor:default}
+  .chip img{width:20px;height:20px;image-rendering:pixelated}
+  button.chip{cursor:pointer}
+  .dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;align-items:flex-end;background:var(--cream);border-radius:24px;padding:8px 10px;box-shadow:var(--shadow);z-index:5;max-width:calc(100% - 20px);overflow-x:auto}
+  .dock button{appearance:none;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;border-radius:14px;font:700 12px var(--font-head);color:var(--ink2);min-width:56px}
+  .dock button:hover{background:var(--cream2);color:var(--ink)}
+  .dock button img{width:32px;height:32px;image-rendering:pixelated}
+  .dock .sail{background:var(--orange);color:var(--orange-ink);box-shadow:inset 0 -4px 0 var(--orange-d);margin-left:6px;padding:6px 14px}
+  .dock .sail:hover{background:var(--orange);filter:brightness(1.06)}
+  .dock .dot{position:relative}.dock .dot::after{content:"";position:absolute;top:4px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--cream)}
+  .status{position:fixed;left:50%;top:66px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:4;background:rgba(43,31,62,.86);color:#fff;border-radius:999px;padding:6px 8px 6px 16px;font:700 12px var(--font-head);letter-spacing:.8px;text-transform:uppercase;box-shadow:var(--shadow);white-space:nowrap}
+  .status i{opacity:.5;font-style:normal}
+  .practice{position:fixed;left:12px;bottom:14px;z-index:4;background:var(--plum2);color:#fff;border-radius:999px;padding:6px 12px;font:700 11px var(--font-head);letter-spacing:.8px;text-transform:uppercase;box-shadow:var(--shadow)}
+  .toast{position:fixed;left:50%;top:112px;transform:translateX(-50%) translateY(-8px);opacity:0;transition:.2s;z-index:30;background:var(--cream);border-radius:18px;padding:10px 18px;box-shadow:var(--shadow);font:700 15px var(--font-head);max-width:min(560px,92vw);text-align:center;pointer-events:none}
+  .toast.on{opacity:1;transform:translateX(-50%)} .toast.err{background:#ffe1dc;color:#7a2418}
+  /* sheets */
+  .veil{position:fixed;inset:0;background:rgba(18,14,34,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sheet{width:min(560px,100%);max-height:min(86vh,820px);display:flex;flex-direction:column;background:var(--cream);border-radius:26px;box-shadow:0 8px 0 rgba(20,12,3,.3);overflow:hidden;animation:pop .18s ease-out}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+  .sheet header{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+  .sheet header img{width:40px;height:40px;image-rendering:pixelated}
+  .sheet header h2{font-size:24px;color:var(--plum2);flex:1}
+  .x{appearance:none;border:0;width:36px;height:36px;border-radius:50%;background:var(--cream2);cursor:pointer;font:700 20px var(--font-head);color:var(--ink2);box-shadow:inset 0 -3px 0 var(--cream3)}
+  .body{padding:0 18px 18px;overflow:auto}
+  .lead{color:var(--ink2);margin:0 0 12px;font-size:14px}
+  .card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 12px;margin-top:8px;box-shadow:0 3px 0 var(--cream3)}
+  .card .ic{width:44px;height:44px;flex:none;image-rendering:pixelated;background:var(--cream2);border-radius:12px;padding:4px}
+  .card .t{flex:1;min-width:0}.card .t b{display:block;font:700 16px var(--font-head)}.card .t small{display:block;color:var(--ink2);font-size:13px}
+  .card.sel{outline:3px solid var(--orange)}
+  .card.click{cursor:pointer}.card.click:hover{background:#fffdf7}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .stat{background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 var(--cream3)}
+  .stat span{display:block;font:700 11px var(--font-head);letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}.stat strong{font:700 20px var(--font-head)}
+  .seg{display:inline-flex;background:var(--cream2);border-radius:999px;padding:3px;gap:2px}
+  .seg button{appearance:none;border:0;background:none;border-radius:999px;padding:6px 12px;font:700 13px var(--font-head);color:var(--ink2);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 var(--cream3)}
+  .h3{font:700 17px var(--font-head);margin:16px 0 2px;color:var(--plum2)}
+  .empty{color:var(--muted);padding:12px 2px;font-size:14px}
+  .seeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px}
+  .seed{background:#fff;border-radius:16px;padding:8px;text-align:center;cursor:pointer;box-shadow:0 3px 0 var(--cream3);border:3px solid transparent}
+  .seed:hover{border-color:var(--orange)} .seed canvas,.seed img{width:56px;height:56px;image-rendering:pixelated}
+  .seed b{display:block;font:700 13px var(--font-head);line-height:1.15}.seed small{color:var(--ink2);font-size:12px}
+  input.in{font:700 15px var(--font);border:3px solid var(--cream3);border-radius:14px;padding:8px 12px;background:#fff;color:var(--ink);width:100%}
+  /* gate */
+  .gate{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(18,14,34,.55);backdrop-filter:blur(3px);padding:16px}
+  .gate .panel{padding:28px 26px;width:min(420px,100%);text-align:center}
+  .gate h2{font-size:28px;color:var(--plum2)} .gate p{color:var(--ink2)}
+  /* chat */
+  .chat{position:fixed;left:12px;bottom:96px;width:min(340px,calc(100% - 24px));z-index:6;background:rgba(255,248,236,.9);backdrop-filter:blur(8px);border-radius:20px;box-shadow:0 5px 0 rgba(20,12,3,.24);display:flex;flex-direction:column;overflow:hidden}
+  .chat .head{display:flex;align-items:center;gap:6px;padding:8px 10px 4px 14px;font:700 13px var(--font-head);color:var(--plum2)}
+  .chat .head span{flex:1}.chat .head button{appearance:none;border:0;background:none;cursor:pointer;color:var(--ink2);font:700 16px var(--font-head);padding:2px 6px;border-radius:8px}
+  .chat .log{height:170px;overflow:auto;padding:2px 14px 6px;font-size:13.5px}
+  .chat.small .log{height:64px}
+  .chat .log p{margin:3px 0;word-wrap:break-word}.chat .log b{font-family:var(--font-head);color:var(--plum2)}.chat .log .sys{color:var(--ink2);font-style:italic}
+  .chat form{display:flex;gap:6px;padding:8px;border-top:2px solid var(--cream3)}
+  .chat input{flex:1;min-width:0;font:700 14px var(--font);border:0;border-radius:12px;padding:8px 10px;background:#fff;color:var(--ink)}
+  .emotes{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:6px 8px 0}
+  .emotes button{appearance:none;border:0;background:#fff;border-radius:8px;padding:3px;cursor:pointer}.emotes img{width:22px;height:22px;image-rendering:pixelated}
+  .chatbtn{position:fixed;left:12px;bottom:96px;z-index:6}
+  /* pack opening */
+  .rip{position:fixed;inset:0;z-index:45;background:radial-gradient(circle at 50% 45%,#4a2a6a,#1b1430 70%);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:18px;color:#fff;padding:16px 16px 0;overflow-y:auto}
+  .rip .acts{position:sticky;bottom:0;display:flex;gap:10px;justify-content:center;padding:12px 0 16px;width:100%}
+  .cards.many{gap:10px}.cards.many .flip{width:96px;height:134px}.cards.many .fa img{width:70px !important;height:96px !important}.cards.many .ba img{width:48px !important;height:48px !important}.cards.many .ba b{font-size:12px}
+  .rip h2{font-size:30px;text-align:center}
+  .cards{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:900px}
+  .flip{width:132px;height:184px;perspective:800px;cursor:pointer}
+  .flip .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+  .flip.open .in{transform:rotateY(180deg)}
+  .flip .fa,.flip .ba{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .flip .fa canvas{width:96px;height:132px;image-rendering:pixelated;animation:wob 1.2s ease-in-out infinite}
+  @keyframes wob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-4px)}}
+  .flip .ba{transform:rotateY(180deg);background:var(--cream);color:var(--ink);box-shadow:0 0 0 4px var(--rc,#fff),0 0 28px var(--rc,#fff)}
+  .flip .ba canvas{width:72px;height:72px;image-rendering:pixelated}
+  .flip .ba b{font:700 15px var(--font-head);text-align:center;padding:0 6px;line-height:1.1}
+  .postcard img{width:100%;border-radius:12px;border:6px solid #fff;box-shadow:0 3px 0 var(--cream3)}
+  .sailing{position:fixed;inset:0;z-index:35;background:var(--night);display:flex;align-items:center;justify-content:center;color:#fff;font:700 24px var(--font-head);opacity:0;pointer-events:none;transition:opacity .35s}
+  .sailing.on{opacity:1;pointer-events:auto}
+  .chat .log .dm{color:#2f6fb0;font-weight:800}
+  .zoom{position:fixed;right:12px;bottom:100px;z-index:5;display:flex;flex-direction:column;gap:6px}
+  .zoom button{appearance:none;border:0;width:42px;height:42px;border-radius:14px;background:var(--cream);box-shadow:var(--shadow);font:700 24px var(--font-head);color:var(--plum2);cursor:pointer;line-height:1}
+  .zoom button:disabled{opacity:.4;cursor:default}
+  .chatbtn.dot::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--cream)}
+  .chatbtn{position:fixed}
+  .face{width:72px;height:72px;image-rendering:pixelated;border-radius:16px;background:var(--cream2);padding:6px}
+  .tagr.mead{background:#f2b13c;color:#4a2a10}
+  .wxrow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.wxrow div{flex:none;min-width:62px;text-align:center;background:var(--cream2);border-radius:14px;padding:6px 4px;font-size:12px}.wxrow div b{display:block;font-size:20px}.wxrow div.storm{background:#ffe9a8;font-weight:800}
+  .prog{background:var(--cream2);border-radius:999px;height:10px;overflow:hidden;margin-top:6px}.prog b{display:block;height:100%;background:var(--green);border-radius:999px}
+  .chat .log .news{color:#a86a14;font-weight:800;font-style:normal}
+  .guide{position:fixed;left:12px;top:70px;z-index:4;width:250px;background:var(--cream);border-radius:20px;box-shadow:var(--shadow);padding:12px 14px}
+  .guide .gh{display:flex;align-items:center;gap:6px;font:700 15px var(--font-head);color:var(--plum2)}.guide .gh span{flex:1}
+  .guide .gh button{appearance:none;border:0;background:none;cursor:pointer;color:var(--ink2);font:700 15px var(--font-head)}
+  .guide ol{list-style:none;margin:6px 0 0;padding:0}
+  .guide li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px;font-size:14px;cursor:pointer}
+  .guide li:hover{background:var(--cream2)} .guide li i{width:20px;height:20px;border-radius:50%;border:3px solid var(--cream3);flex:none;display:flex;align-items:center;justify-content:center;font:900 12px var(--font-head);font-style:normal;color:#fff}
+  .guide li.done{color:var(--muted);text-decoration:line-through} .guide li.done i{background:var(--green);border-color:var(--green-d)}
+  .guide li.next{background:#fff3d6;font-weight:800} .guide .bar{height:8px;border-radius:999px;background:var(--cream2);margin-top:8px;overflow:hidden}.guide .bar b{display:block;height:100%;background:var(--green)}
+  @media (max-width:760px){.guide{width:auto;right:12px;top:62px;padding:8px 12px}.guide ol li:not(.next){display:none}.guide .bar{display:none}}
+  .menu{position:fixed;right:12px;top:62px;z-index:25;width:260px;padding:10px}
+  .menu button{width:100%;margin-top:6px}
+  @media (max-width:760px){.brand b,.place{display:none}.chip{font-size:12px;padding:5px 9px 5px 6px}.chip img{width:16px;height:16px}.dock button{min-width:48px;padding:4px 4px;font-size:11px}.dock button img{width:26px;height:26px}.status{top:auto;bottom:86px;font-size:10px}.chat{bottom:132px}.chat .log{height:110px}.chatbtn{bottom:132px}.hide-sm{display:none !important}}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <a class="brand" href="/" title="Home page"><img src="/img/emblem.png" alt=""><b>Midgard Harvest</b></a>
+  <span class="place" id="place">Your Field · Midgard</span><span class="sp"></span>
+  <div class="chips">
+    <div class="chip hide-sm" id="cDay" title="The farm day settles at 14:00 UTC">…</div>
+    <div class="chip" title="ETH"><img data-i="eth" alt=""><span id="cEth">—</span></div>
+    <div class="chip" title="$MEAD"><img data-i="mead" alt=""><span id="cMead">—</span></div>
+    <div class="chip hide-sm" title="Fertilizer"><img data-i="fert" alt=""><span id="cFert">—</span></div>
+    <div class="chip hide-sm" title="Idunn's Dew: speeds up one crop. The ravens give it for their errands."><img data-i="dew" alt=""><span id="cDew">—</span></div>
+    <button class="chip" id="cWx" title="Weather over Midgard · tap for the forecast" hidden></button>
+    <button class="chip" id="cMe" title="Your profile"><img id="cFace" alt="" style="border-radius:6px"><span id="cName">…</span></button>
+  </div>
+</div>
+<div class="status" id="status" hidden><span id="stText"></span><button class="btn green sm" id="harvestAll" hidden>Harvest all</button></div>
+<div class="dock" id="dock">
+  <button data-open="barn"><img data-i="shop" alt="">Shop</button>
+  <button data-open="bag" id="dBag"><img data-i="bag" alt="">Bag</button>
+  <button data-open="boar"><img data-i="gold" alt="">Boar</button>
+  <button data-open="vault"><img data-i="rune" alt="">Runes</button>
+  <button data-open="lands"><img data-i="land" alt="">Lands</button>
+  <button data-open="ranks"><img data-i="ranks" alt="">Ranks</button>
+  <button data-open="day" class="hide-sm"><img data-i="day" alt="">Day</button>
+  <button class="sail" id="sail"><img data-i="boat" alt=""><span id="sailT">Asgard</span></button>
+</div>
+<div class="guide" id="guide" hidden><div class="gh"><span>Getting started</span><small id="gCount"></small><button id="gClose" title="Hide">✕</button></div><ol id="gList"></ol><div class="bar"><b id="gBar"></b></div></div>
+<div class="practice" id="practice" hidden>Practice mode · test ETH · nothing on-chain</div>
+<div class="toast" id="toast"></div>
+<div class="sailing" id="sailing"></div>
+
+<div class="chat" id="chat" hidden>
+  <div class="head"><span id="chatTitle">Asgard chat</span><button id="chatSize" title="Shrink chat">▾</button><button id="chatClose" title="Close chat">✕</button></div>
+  <div class="log" id="log"></div>
+  <div class="emotes" id="emotes" hidden></div>
+  <form id="chatForm"><button type="button" class="btn plain sm" id="emoteBtn" title="Emotes (type /)">☺</button><input id="chatIn" maxlength="120" placeholder="Say something nice…" autocomplete="off"><button class="btn sm">Send</button></form>
+</div>
+<button class="btn plain sm chatbtn" id="chatOpen" hidden><img data-i="chat" alt="" style="width:18px;height:18px;image-rendering:pixelated"> <span>Chat</span></button>
+<div class="zoom" aria-label="Zoom"><button id="zIn" title="Zoom in (or scroll / pinch)">+</button><button id="zOut" title="Zoom out">−</button></div>
+
+<div class="veil" id="veil" hidden><div class="sheet" role="dialog" aria-modal="true"><header><img id="shIcon" alt=""><h2 id="shTitle"></h2><button class="x" id="shClose" aria-label="Close">✕</button></header><div class="body" id="sh"></div></div></div>
+<div class="gate" id="gate" hidden><div class="panel">
+  <img src="/img/emblem.png" alt="" style="width:96px;height:96px">
+  <h2>Join the fields</h2><p>Connect a wallet and sign one free message. Nothing is sent and nothing is spent.</p>
+  <button class="btn big" id="gateBtn" style="width:100%">Connect wallet</button><p id="gateMsg" style="min-height:20px;margin:12px 0 0;font-size:14px"></p>
+</div></div>
+<div class="rip" id="rip" hidden><h2 id="ripTitle">Tap a pack to rip it open</h2><div class="cards" id="cards"></div><div class="acts"><button class="btn plain" id="ripAll">Open all</button><button class="btn" id="ripDone">Done</button></div></div>
+
+<script type="module">
+import { crop, seedBag, packArt, submark, emblem, iconURL, TIERS } from "/art.js";
+import { loadAssets, lobbyMap, fieldMap, createScene, AVATARS } from "/world.js";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n, d = 4) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: d });
+const ms = (x) => { x = Math.max(0, x); const h = Math.floor(x / 36e5), m = Math.floor((x % 36e5) / 6e4), s = Math.floor((x % 6e4) / 1000); return h ? `${h}h ${m}m` : m ? `${m}m ${s}s` : `${s}s`; };
+const RC = { common: "#a8957a", uncommon: "#4fa83f", rare: "#3b8fe0", epic: "#9b5de5", legendary: "#e0a019", mythic: "#ff4fa8" };
+const cv2url = (c) => c.toDataURL();
+document.querySelectorAll("img[data-i]").forEach((i) => (i.src = iconURL(i.dataset.i)));
+
+let WORLD = null, ME = null, scene = null, where = "field", LB = null, profile = null, sheetKey = null;
+const gnow = () => (ME ? ME.now + (Date.now() - ME.loadedAt) * (ME.speed || 1) : Date.now());
+
+// ---------- sound (CC0 clips), off with one tap ----------
+const SND = {}; let muted = false; try { muted = localStorage.getItem("mh-mute") === "1"; } catch {}
+const sfx = (k, v = 0.35) => { if (muted) return; try { const a = (SND[k] ||= new Audio(`/assets/sfx/${k}.wav`)).cloneNode(); a.volume = v; a.play().catch(() => {}); } catch {} };
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json" }, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { status: r.status }); return j;
+}
+let tt; function toast(m, err) { const t = $("#toast"); t.textContent = m; t.className = "toast on" + (err ? " err" : ""); clearTimeout(tt); tt = setTimeout(() => (t.className = "toast"), 3600); }
+const act = async (fn, ok) => { try { const r = await fn(); if (ok) toast(typeof ok === "function" ? ok(r) : ok); await load(); return r; } catch (e) { toast(e.message, true); if (e.status === 401) gate(); } };
+
+// ---------- chain (live mode): purchases and claims are signed by the player's wallet ----------
+let EX = null; const ethersLib = async () => (EX ||= await import("https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm"));
+async function sendTx(to, data, value = 0n) {
+  const eth = window.ethereum; if (!eth) throw new Error("No wallet found.");
+  const [from] = await eth.request({ method: "eth_requestAccounts" });
+  if (parseInt(await eth.request({ method: "eth_chainId" }), 16) !== 4663) {
+    try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1237" }] }); }
+    catch { await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x1237", chainName: "Robinhood Chain", rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] }); }
+  }
+  toast("Confirm in your wallet…");
+  const hash = await eth.request({ method: "eth_sendTransaction", params: [{ from, to, data, value: "0x" + BigInt(value).toString(16) }] });
+  toast("Sent. Waiting for Robinhood Chain…");
+  for (let i = 0; i < 90; i++) { const r = await eth.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null); if (r) { if (r.status !== "0x1") throw new Error("The transaction failed."); return hash; } await new Promise((s) => setTimeout(s, 2000)); }
+  return hash;
+}
+const BARN_IF = ["function buyPacks(uint8 tier, uint16 qty) payable", "function buyBoar() payable", "function claim(uint256 total, bytes sig)", "function claimMead(uint256 total, uint256 minOut, bytes sig)"];
+async function barnCall(fn, args, value) { const { ethers } = await ethersLib(); return sendTx(WORLD.contracts.barn, new ethers.Interface(BARN_IF).encodeFunctionData(fn, args), value); }
+async function landTx(to, sig, args, value = 0n) { const { ethers } = await ethersLib(); return sendTx(to, new ethers.Interface([sig]).encodeFunctionData(sig.match(/function (\w+)/)[1], args), value); }
+const LIVE = () => WORLD && !WORLD.practice && WORLD.contracts?.barn;
+const wei = (eth) => BigInt(Math.round(eth * 1e9)) * 10n ** 9n;
+
+// ---------- sign-in ----------
+function gate() { $("#gate").hidden = false; }
+$("#gateBtn").onclick = async () => {
+  const eth = window.ethereum; if (!eth) { $("#gateMsg").textContent = "No wallet found. Install MetaMask or Rabby, or open this page in your wallet app."; return; }
+  try {
+    $("#gateBtn").disabled = true; $("#gateMsg").textContent = "Check your wallet…";
+    const [a] = await eth.request({ method: "eth_requestAccounts" });
+    const { nonce, message } = await api("/api/auth/nonce", { wallet: a });
+    const hex = "0x" + [...new TextEncoder().encode(message)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const signature = await eth.request({ method: "personal_sign", params: [hex, a] });
+    await api("/api/auth/verify", { wallet: a, nonce, signature }); $("#gate").hidden = true; $("#gateMsg").textContent = ""; await load(); profile = await api("/api/profile").catch(() => profile); if (profile) showProfile(); rebuild(); connectLobby(); sfx("bonus");
+  } catch (e) { $("#gateMsg").textContent = e.code === 4001 ? "Cancelled in the wallet." : e.message; } finally { $("#gateBtn").disabled = false; }
+};
+
+// ---------- data ----------
+let revealQueue = [];
+async function load() {
+  try { ME = await api("/api/me"); } catch (e) { if (e.status === 401) return gate(); throw e; }
+  ME.loadedAt = Date.now(); $("#practice").hidden = !ME.practice;
+  if (ME.revealed?.length) { revealQueue.push(...ME.revealed); showRip(); }
+  $("#cEth").textContent = fmt(ME.eth); $("#cMead").textContent = fmt(ME.mead, 0); $("#cFert").textContent = ME.fert; $("#cDew").textContent = ME.dew;
+  if (!profile) $("#cName").textContent = ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4);
+  $("#dBag").classList.toggle("dot", ME.seeds.length > 0 && where === "field" && ME.plot.length < 25);
+  if (where === "field" && scene) scene.setField(fieldView());
+  if (ME.weather) { WORLD && (WORLD.weather = ME.weather); showWeather(); }
+  status(); guideTick(); if (sheetKey && !$("#veil").hidden && sheetKey !== "plot") render(sheetKey);
+}
+// ---------- getting started: ticks itself off as the player goes ----------
+const GUIDE = [["pack", "Buy a seed pack", () => openSheet("barn")], ["plant", "Plant a seed", () => (where === "field" ? openSheet("bag") : toast("Sail home to Midgard to plant."))],
+  ["harvest", "Harvest a ripe crop", () => toast("Crops show “Ready” when they're ripe. Tap them, or use Harvest all.")], ["sell", "Sell a crop", () => openSheet("bag")], ["asgard", "Visit Asgard", () => (where === "lobby" ? toast("You're in Asgard!") : sail())]];
+let guide = null; const gKey = () => "mh-guide-" + (ME?.wallet || "");
+function guideTick() {
+  if (!ME) return; if (!guide) { try { guide = JSON.parse(localStorage.getItem(gKey()) || "{}"); } catch { guide = {}; } }
+  const had = JSON.stringify(guide);
+  if (ME.sealed.length || ME.seeds.length || ME.plot.length || ME.bag.length) guide.pack = true;
+  if (ME.plot.length) guide.plant = guide.pack = true;
+  if (ME.bag.length || ME.stones.length) guide.harvest = guide.plant = guide.pack = true;
+  if (ME.claimEth > 0 || ME.mead > 0 || ME.meadhallEth > 0) guide.sell = guide.harvest = guide.plant = guide.pack = true;
+  if (where === "lobby") guide.asgard = true;
+  if (JSON.stringify(guide) !== had) { try { localStorage.setItem(gKey(), JSON.stringify(guide)); } catch {} }
+  const done = GUIDE.filter(([k]) => guide[k]).length, nextK = GUIDE.find(([k]) => !guide[k])?.[0];
+  $("#guide").hidden = guide.hidden || done === GUIDE.length;
+  $("#gCount").textContent = `${done}/${GUIDE.length}`; $("#gBar").style.width = (done / GUIDE.length) * 100 + "%";
+  $("#gList").innerHTML = GUIDE.map(([k, t]) => `<li data-g="${k}" class="${guide[k] ? "done" : k === nextK ? "next" : ""}"><i>${guide[k] ? "✓" : ""}</i>${t}</li>`).join("");
+  $("#gList").querySelectorAll("[data-g]").forEach((li) => (li.onclick = () => GUIDE.find(([k]) => k === li.dataset.g)[2]()));
+}
+$("#gClose").onclick = () => { guide.hidden = true; try { localStorage.setItem(gKey(), JSON.stringify(guide)); } catch {} guideTick(); };
+setInterval(() => { if (ME) $("#cDay").textContent = `Day ${ME.day.slice(5)} · settles ${ms(ME.settlesAt - gnow())}`; status(); }, 1000);
+setInterval(() => { if (ME && (ME.sealed.length || ME.digging)) load(); }, 3000);
+let wxShown = null, wxFetching = false;
+function showWeather() {
+  const w = WORLD?.weather; if (!w) return;
+  $("#cWx").hidden = false; $("#cWx").innerHTML = `<b style="font-size:16px">${w.icon}</b><span class="hide-sm">${esc(w.name)}</span>`;
+  scene?.setWeather(where === "field" ? w.kind : "clear");
+  if (wxShown && wxShown !== w.kind && w.kind === "storm") { toast("⚡ Thor's storm over Midgard! Growing crops just grew 20% faster."); sfx("bonus", 0.25); setTimeout(() => load(), 16000); }
+  wxShown = w.kind;
+}
+function farmFlags() {
+  if (!ME || !scene) return;
+  const e = ME.errands, n = e ? e.items.filter((x) => x.done && !x.claimed).length + (e.bonus.ready && !e.bonus.claimed ? 1 : 0) : 0;
+  scene.setFlags({ ravens: n ? `${n} reward${n === 1 ? "" : "s"}!` : null, brew: ME.barrel ? (gnow() >= ME.barrel.done ? "ready" : "brewing") : null });
+}
+setInterval(async () => {
+  farmFlags();
+  if (WORLD?.weather && gnow() >= WORLD.weather.until && !wxFetching) { wxFetching = true; try { WORLD = await api("/api/world"); showWeather(); } catch {} wxFetching = false; }
+}, 1000);
+function fieldView() { return { plot: ME.plot, progress: (s) => Math.min(1, (gnow() - s.planted) / (s.ripe - s.planted)), left: (s) => ms(s.ripe - gnow()).replace(/ \d+s$/, "") }; }
+function status() {
+  if (!ME || where !== "field") { $("#status").hidden = true; return; }
+  const ready = ME.plot.filter((s) => gnow() >= s.ripe).length;
+  $("#status").hidden = false; $("#stText").innerHTML = `${25 - ME.plot.length}/25 slots free <i>|</i> ${ready} crop${ready === 1 ? "" : "s"} ready`;
+  $("#harvestAll").hidden = !ready;
+}
+$("#harvestAll").onclick = () => act(() => api("/api/harvest", { slot: "all" }), (r) => { sfx("coin"); const dig = r.harvested.filter((h) => h.boarDigging).length; return `Harvested ${r.harvested.length} crop(s)${dig ? ` · Gullinbursti is sniffing ${dig}…` : ""}`; });
+
+// ---------- sheets ----------
+const TITLES = { barn: ["Freyr's Barn", "shop"], bag: ["Bag", "bag"], boar: ["Gullinbursti", "gold"], vault: ["Rune Vault", "rune"], lands: ["Hearthlands", "land"], day: ["Today in Midgard", "day"],
+  ranks: ["Ranks", "ranks"], dwarf: ["Dwarf Exchange", "eth"], meadhall: ["Mead Hall", "mead"], plot: ["Plant a seed", "bag"], well: ["Mímir's Well", "well"], postcard: ["Postcard", "postcard"], me: ["Your farmer", "home"], player: ["Farmer", "chat"], ravens: ["Huginn & Muninn", "raven"], brew: ["Mead barrels", "barrel"] };
+function openSheet(k, extra) { sheetKey = k; const [t, i] = TITLES[k]; $("#shTitle").textContent = t; $("#shIcon").src = iconURL(i); $("#veil").hidden = false; render(k, extra); }
+function closeSheet() { $("#veil").hidden = true; sheetKey = null; }
+$("#shClose").onclick = closeSheet; $("#veil").onclick = (e) => { if (e.target.id === "veil") closeSheet(); };
+addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#menu")?.remove(); } if (e.key === "/" && where === "lobby" && document.activeElement !== $("#chatIn")) { e.preventDefault(); openChat(); $("#emotes").hidden = false; } if (e.key === "Enter" && where === "lobby" && document.activeElement !== $("#chatIn") && $("#veil").hidden) { openChat(); $("#chatIn").focus(); } });
+document.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => { sfx("click", 0.2); openSheet(b.dataset.open); }));
+
+let qty = 1, selCrops = new Set(), brewSel = new Set(), rankTab = "harvest";
+const img = (c) => `<img class="ic" src="${typeof c === "string" ? c : cv2url(c)}" alt="">`;
+function render(k, extra) {
+  if (!ME || !WORLD) return; const P = $("#sh"), packs = WORLD.rules.packs;
+  if (k === "barn") {
+    P.innerHTML = `<p class="lead">Every pack holds one random seed. The roll uses a public drand beacon from after you buy, so nobody can know it in advance.</p>
+      <div style="display:flex;align-items:center;gap:10px"><b style="font-family:var(--font-head)">How many</b><div class="seg">${[1, 5, 10, 25].map((n) => `<button data-q="${n}" class="${n === qty ? "on" : ""}">${n}</button>`).join("")}</div></div>
+      ${packs.map((p) => `<div class="card">${img(packArt(p.id))}<div class="t"><b>${esc(p.name)}</b><small>${esc(p.crops[0])} to <span class="r-mythic">${esc(p.crops[5])}</span> · ${(p.grow[0] / 60).toFixed(1)}h to ${(p.grow[5] / 60).toFixed(0)}h</small></div><button class="btn green" data-buy="${p.id}">${fmt(p.price * qty)} Ξ</button></div>`).join("")}
+      <div class="card">${img(iconURL("gold"))}<div class="t"><b>Gullinbursti</b><small>Freyr's golden boar digs up Rune Stones · one per farm</small></div><button class="btn" data-boarbuy ${ME.boar ? "disabled" : ""}>${ME.boar ? "Owned" : WORLD.rules.boarPrice + " Ξ"}</button></div>
+      <p class="lead" style="margin-top:12px;font-size:13px">Odds in every pack: ${WORLD.rules.rarities.map((r) => `<span class="r-${r.id}">${r.name} ${+(r.odds * 100).toFixed(1)}%</span>`).join(" · ")}</p>`;
+    P.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { qty = +b.dataset.q; render(k); }));
+    P.querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => {
+      if (!LIVE()) return act(() => api("/api/packs/buy", { tier: b.dataset.buy, qty }), (r) => { sfx("coin"); closeSheet(); return `Bought ${r.packs.length} pack(s). Opening with drand…`; });
+      const i = packs.findIndex((p) => p.id === b.dataset.buy);
+      act(() => barnCall("buyPacks", [i, qty], wei(packs[i].price) * BigInt(qty)), () => { closeSheet(); return `Bought ${qty} pack(s). They open in a few seconds.`; });
+    }));
+    P.querySelector("[data-boarbuy]").onclick = () => LIVE() ? act(() => barnCall("buyBoar", [], wei(WORLD.rules.boarPrice)), "Gullinbursti is trotting to your farm!") : act(() => api("/api/boar/buy", {}), () => { sfx("bonus"); return "Gullinbursti joined your farm! Crops planted from now on can find Rune Stones."; });
+  }
+  if (k === "bag" || k === "dwarf" || k === "meadhall") {
+    const val = ME.bag.filter((c) => selCrops.has(c.id)).reduce((s, c) => s + c.value, 0);
+    const venue = k === "meadhall" ? "mead" : k === "dwarf" ? "dwarf" : null;
+    P.innerHTML = `${k === "dwarf" ? `<p class="lead">The dwarves pay <b>92%</b> of a crop's value in ETH. The other 8% goes to the Mead Co-op.</p>` : k === "meadhall" ? `<p class="lead">The Mead Hall pays <b>94%</b> of a crop's value in $MEAD${ME.practice ? " (test price)" : ", bought tax-free through the Co-op"}. The other 6% goes to the Co-op.</p>` : `<p class="lead">Seeds go in the soil at your Field. Sell crops at the Dwarf Exchange (ETH) or the Mead Hall ($MEAD), both in the Lobby or right here.</p>`}
+      ${ME.sealed.length ? `<div class="card">${img(packArt(ME.sealed[0].tier))}<div class="t"><b>Opening ${ME.sealed.length} pack(s)…</b><small>waiting for the drand beacon</small></div></div>` : ""}
+      ${!venue ? `<div class="h3">Seeds (${ME.seeds.length})</div><div class="seeds">${ME.seeds.map((s) => `<div class="seed" data-plant="${s.id}"><img src="${cv2url(seedBag(s.tier, s.crop))}" alt=""><b class="r-${s.rarity}">${esc(s.crop)}</b><small>${s.rarity} · ${ms(s.growMs)}</small></div>`).join("") || `<p class="empty">No seeds. Buy a pack at Freyr's Barn.</p>`}</div>` : ""}
+      <div class="h3">Crops (${ME.bag.length})</div>
+      ${ME.bag.map((c) => `<div class="card click ${selCrops.has(c.id) ? "sel" : ""}" data-crop="${c.id}">${img(crop(c.name))}<div class="t"><b class="r-${c.rarity}">${esc(c.name)}</b><small><span class="tagr ${c.rarity}">${c.rarity}</span>${c.brewed ? ` <span class="tagr mead">mead</span>` : ""} worth ${fmt(c.value)} Ξ</small></div></div>`).join("") || `<p class="empty">Nothing harvested yet.</p>`}
+      ${ME.bag.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn plain" data-all>${selCrops.size === ME.bag.length ? "Clear" : "Select all"}</button><span style="flex:1"></span>
+        ${venue !== "mead" ? `<button class="btn blue" data-sell="dwarf" ${selCrops.size ? "" : "disabled"}>Sell ${selCrops.size} · ${fmt(val * 0.92)} Ξ</button>` : ""}
+        ${venue !== "dwarf" ? `<button class="btn" data-sell="mead" ${selCrops.size ? "" : "disabled"}>Sell ${selCrops.size} for $MEAD</button>` : ""}</div>` : ""}
+      <div id="claimBox"></div>
+      ${ME.claimEth ? `<p class="lead" style="margin-top:12px">Dwarf Exchange balance: ${fmt(ME.claimEth)} ETH${ME.practice ? " (test)" : ""}</p>` : ""}`;
+    P.querySelectorAll("[data-plant]").forEach((b) => (b.onclick = () => { const s = ME.seeds.find((x) => x.id === +b.dataset.plant), free = [...Array(25).keys()].find((i) => !ME.plot.some((p) => p.slot === i)); if (where !== "field") return toast("Seeds are planted at your Field. Sail home first."); if (free == null) return toast("Every slot is growing something.", true); plant(s.id, free); }));
+    P.querySelectorAll("[data-crop]").forEach((r) => (r.onclick = () => { const id = +r.dataset.crop; selCrops.has(id) ? selCrops.delete(id) : selCrops.add(id); render(k); }));
+    P.querySelector("[data-all]")?.addEventListener("click", () => { if (selCrops.size === ME.bag.length) selCrops.clear(); else ME.bag.forEach((c) => selCrops.add(c.id)); render(k); });
+    P.querySelectorAll("[data-sell]").forEach((b) => (b.onclick = () => act(() => api("/api/sell", { ids: [...selCrops], venue: b.dataset.sell }), (r) => { sfx("coin"); selCrops.clear(); return b.dataset.sell === "dwarf" ? `Sold ${r.sold} crop(s) for ${fmt(r.eth)} ETH.` : r.mead != null ? `Sold ${r.sold} crop(s) for ${fmt(r.mead, 0)} MEAD.` : `Sold ${r.sold} crop(s). Claim your $MEAD below.`; })));
+    claimsBox();
+  }
+  if (k === "plot") {
+    const slot = extra, s = ME.plot.find((x) => x.slot === slot);
+    if (s) {
+      const p = Math.min(1, (gnow() - s.planted) / (s.ripe - s.planted));
+      $("#shTitle").textContent = s.crop;
+      P.innerHTML = `<div class="card">${img(crop(s.crop))}<div class="t"><b class="r-${s.rarity}">${esc(s.crop)}</b><small><span class="tagr ${s.rarity}">${s.rarity}</span> ${p >= 1 ? "ready to harvest" : "ripe in " + ms(s.ripe - gnow())}${s.boar ? " · Gullinbursti will dig here" : ""}</small></div></div>
+        <div style="background:var(--cream2);border-radius:999px;height:14px;margin-top:12px;overflow:hidden"><div style="height:100%;width:${p * 100}%;background:var(--green);border-radius:999px"></div></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${p >= 1 ? `<button class="btn green" data-h>Harvest</button>` : `<button class="btn" data-f ${ME.fert > 0 && s.fert < 2 ? "" : "disabled"}>Fertilize (−25%) · you have ${ME.fert}</button><button class="btn green" data-dew ${ME.dew > 0 && !s.dew ? "" : "disabled"}>${s.dew ? "Dew used" : `Idunn's Dew (−25%) · you have ${ME.dew}`}</button>`}</div>
+        ${p < 1 ? `<p class="lead" style="margin-top:10px;font-size:13px">Up to 2 Fertilizer per crop. Fertilizer comes from Fert Decks on Hearthlands deeds. One Idunn's Dew per crop: the ravens give it for their errands.</p>` : ""}`;
+      P.querySelector("[data-h]")?.addEventListener("click", () => { closeSheet(); harvest(slot); });
+      P.querySelector("[data-f]")?.addEventListener("click", () => act(() => api("/api/fertilize", { slot }), "Fertilized: 25% faster.").then(() => render("plot", slot)));
+      P.querySelector("[data-dew]")?.addEventListener("click", () => act(() => api("/api/dew", { slot }), () => { sfx("bonus", 0.25); return "Idunn's Dew: 25% faster."; }).then(() => render("plot", slot)));
+      return;
+    }
+    $("#shTitle").textContent = "Plant a seed";
+    P.innerHTML = ME.seeds.length ? `<p class="lead">Pick a seed for slot ${slot + 1}.</p><div class="seeds">${ME.seeds.map((x) => `<div class="seed" data-s="${x.id}"><img src="${cv2url(seedBag(x.tier, x.crop))}" alt=""><b class="r-${x.rarity}">${esc(x.crop)}</b><small>${x.rarity} · ${ms(x.growMs)}</small></div>`).join("")}</div>`
+      : `<p class="lead">No seeds in your Bag yet.</p><button class="btn green" data-shop>Buy a seed pack</button>`;
+    P.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { closeSheet(); plant(+b.dataset.s, slot); }));
+    P.querySelector("[data-shop]")?.addEventListener("click", () => openSheet("barn"));
+  }
+  if (k === "boar") {
+    const b = ME.boar;
+    P.innerHTML = `<p class="lead">Freyr's golden boar. One in ten harvests of crops planted after he joins finds a Rune Stone. A bigger boar finds bigger stones.</p>
+      ${!b ? `<div class="card">${img(iconURL("gold"))}<div class="t"><b>No boar yet</b><small>one per farm, for good</small></div><button class="btn" data-boarbuy>${WORLD.rules.boarPrice} Ξ</button></div>` : `
+      <div class="grid2"><div class="stat"><span>Level</span><strong>${b.level} / 10</strong></div><div class="stat"><span>Stone size</span><strong>${b.size}×</strong></div>
+      <div class="stat"><span>Next level</span><strong>${b.max ? "max" : b.ready ? "ready!" : ms(b.readyAt - gnow())}</strong></div><div class="stat"><span>Feeds this level</span><strong>${b.feeds} / 3</strong></div></div>
+      <div class="card"><div class="t"><b>Normal trainer</b><small>+1 level, guaranteed</small></div><button class="btn green" data-train="normal" ${b.ready ? "" : "disabled"}>Train</button></div>
+      <div class="card"><div class="t"><b>Lucky trainer</b><small>50/50: +2 levels or nothing, judged by drand</small></div><button class="btn" data-train="lucky" ${b.ready && b.level < 9 ? "" : "disabled"}>Try luck</button></div>
+      <div class="card"><div class="t"><b>Feed Fertilizer</b><small>cuts 25% of the wait · costs ${b.feedCost} · you have ${ME.fert}</small></div><button class="btn plain" data-feed ${!b.ready && !b.max && b.feeds < 3 && ME.fert >= b.feedCost ? "" : "disabled"}>Feed</button></div>`}
+      <p class="lead" style="margin-top:12px;font-size:13px">Stone size by level: ${WORLD.rules.boarSize.map((s, i) => `L${i + 1} ${s}×`).join(" · ")}</p>`;
+    P.querySelector("[data-boarbuy]")?.addEventListener("click", () => LIVE() ? act(() => barnCall("buyBoar", [], wei(WORLD.rules.boarPrice)), "Gullinbursti is trotting to your farm!") : act(() => api("/api/boar/buy", {}), () => { sfx("bonus"); rebuild(); return "Gullinbursti joined your farm!"; }));
+    P.querySelectorAll("[data-train]").forEach((x) => (x.onclick = () => act(() => api("/api/boar/train", { kind: x.dataset.train }), (r) => { sfx("bonus"); return r.lucky === false ? "No luck this time. The wait starts again." : `Gullinbursti is level ${r.level}!`; })));
+    P.querySelector("[data-feed]")?.addEventListener("click", () => act(() => api("/api/boar/feed", {}), () => { scene?.hearts(3); return "Gullinbursti ate the Fertilizer. The wait got shorter."; }));
+  }
+  if (k === "vault") {
+    const unclaimed = ME.stones.filter((s) => s.amount != null && !s.claimed).reduce((a, s) => a + s.amount, 0);
+    P.innerHTML = `<p class="lead">Each farm day's pool is split by stone weight (crop value × boar size). No stone takes more than 5%. The day settles at 14:00 UTC.</p>
+      <div class="card">${img(iconURL("rune"))}<div class="t"><b>${fmt(unclaimed, 0)} MEAD</b><small>unclaimed from settled days</small></div><button class="btn" data-claim ${unclaimed ? "" : "disabled"}>Claim</button></div>
+      <div id="claimBox"></div>
+      ${ME.digging ? `<div class="card"><div class="t"><b>Gullinbursti is digging ${ME.digging} harvest(s)…</b><small>the drand beacon decides</small></div></div>` : ""}
+      <div class="h3">Your Rune Stones</div>
+      ${ME.stones.map((s) => `<div class="card">${img(iconURL("rune"))}<div class="t"><b class="r-${s.rarity}">${s.rarity} stone · weight ${fmt(s.weight)}</b><small>${s.day} · ${s.amount == null ? "settles at 14:00 UTC" : fmt(s.amount, 0) + " MEAD" + (s.claimed ? " · claimed" : "")}</small></div></div>`).join("") || `<p class="empty">No Rune Stones yet. Get Gullinbursti and keep harvesting.</p>`}`;
+    if (LIVE()) setTimeout(claimsBox, 0);
+    P.querySelector("[data-claim]")?.addEventListener("click", () => act(() => api("/api/stones/claim", {}), (r) => { sfx("coin"); return `Claimed ${fmt(r.mead, 0)} MEAD from ${r.stones} stone(s).`; }));
+  }
+  if (k === "lands") return renderLands(P);
+  if (k === "ranks") return renderRanks(P);
+  if (k === "ravens") {
+    const e = ME.errands, left = ms(e.resetsAt - gnow()).replace(/ \d+s$/, "");
+    P.innerHTML = `<p class="lead">Odin's ravens fly over the Nine Worlds every day and bring him news. Today they have three errands for you. Each one gives <b>1 Idunn's Dew</b>, and all three give one more.</p>
+      ${e.items.map((x, i) => `<div class="card">${img(iconURL("raven"))}<div class="t"><b>${esc(x.text)}</b><small>${x.have}/${x.need}${x.claimed ? " · claimed" : ""}</small><div class="prog"><b style="width:${(x.have / x.need) * 100}%"></b></div></div>
+        <button class="btn green sm" data-claim="${i}" ${x.done && !x.claimed ? "" : "disabled"}>${x.claimed ? "✓" : "Claim"}</button></div>`).join("")}
+      <div class="card">${img(iconURL("dew"))}<div class="t"><b>All three errands</b><small>a bonus drop of Idunn's Dew</small></div><button class="btn green sm" data-claim="3" ${e.bonus.ready && !e.bonus.claimed ? "" : "disabled"}>${e.bonus.claimed ? "✓" : "Claim"}</button></div>
+      <p class="lead" style="margin-top:10px;font-size:13px">You have <b>${ME.dew}</b> Idunn's Dew. Tap a growing crop to use one: it cuts 25% of the grow time, one per crop. Dew stays in the game and cannot be traded. New errands in ${left} (14:00 UTC).</p>`;
+    P.querySelectorAll("[data-claim]").forEach((b) => (b.onclick = () => act(() => api("/api/ravens/claim", { idx: +b.dataset.claim }), () => { sfx("bonus", 0.3); return "Huginn drops a bead of Idunn's Dew in your hand."; })));
+  }
+  if (k === "brew") {
+    const b = ME.barrel;
+    if (b) {
+      const ready = gnow() >= b.done, p = Math.min(1, (gnow() - b.started) / (b.done - b.started));
+      P.innerHTML = `<p class="lead">${ready ? "The mead is ready. Tap the barrel to fill your horns." : `Brewing: ready in <b>${ms(b.done - gnow())}</b>.`}</p>
+        ${b.crops.map((c) => `<div class="card">${img(crop(c.name))}<div class="t"><b class="r-${c.rarity}">${esc(c.name)}</b><small>worth ${fmt(c.value)} Ξ</small></div></div>`).join("")}
+        <div class="prog"><b style="width:${p * 100}%"></b></div>
+        <div style="display:flex;gap:8px;margin-top:14px"><button class="btn green" data-tap ${ready ? "" : "disabled"}>Tap the barrel${b.dew ? " · +1 Idunn's Dew" : ""}</button></div>`;
+      P.querySelector("[data-tap]").onclick = () => act(() => api("/api/brew/tap", {}), (r) => { sfx("coin"); return `${r.mead} mead back in your Bag${r.dew ? " and 1 Idunn's Dew" : ""}.`; });
+      return;
+    }
+    const can = ME.bag.filter((c) => !c.brewed); for (const id of [...brewSel]) if (!can.some((c) => c.id === id)) brewSel.delete(id);
+    P.innerHTML = `<p class="lead">Brew up to <b>3 crops</b> into mead for 4 hours. The mead keeps the crops' full value and sells at the Mead Hall or the Dwarf Exchange like any crop. A full barrel of 3 leaves <b>1 Idunn's Dew</b>, and the week's best brewers stand on Odin's statue.</p>
+      ${can.map((c) => `<div class="card click ${brewSel.has(c.id) ? "sel" : ""}" data-bc="${c.id}">${img(crop(c.name))}<div class="t"><b class="r-${c.rarity}">${esc(c.name)}</b><small><span class="tagr ${c.rarity}">${c.rarity}</span> worth ${fmt(c.value)} Ξ</small></div></div>`).join("") || `<p class="empty">No crops to brew yet. Harvest some first.</p>`}
+      ${can.length ? `<div style="display:flex;gap:8px;margin-top:12px"><span style="flex:1;align-self:center;font-size:13px">${brewSel.size}/3 in the barrel</span><button class="btn green" data-brew ${brewSel.size ? "" : "disabled"}>Brew ${brewSel.size || ""}</button></div>` : ""}`;
+    P.querySelectorAll("[data-bc]").forEach((r) => (r.onclick = () => { const id = +r.dataset.bc; if (brewSel.has(id)) brewSel.delete(id); else if (brewSel.size < 3) brewSel.add(id); else toast("The barrel holds 3 crops.", true); render(k); }));
+    P.querySelector("[data-brew]")?.addEventListener("click", () => act(() => api("/api/brew", { ids: [...brewSel] }), () => { sfx("splash", 0.3); brewSel.clear(); selCrops.clear(); return "Into the barrel! Your mead is ready in 4 hours."; }));
+  }
+  if (k === "day") {
+    const wx = WORLD.weather, WX = { clear: "☀️", rain: "🌧️", snow: "❄️", storm: "⛈️" }, hh = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    P.innerHTML = `<p class="lead">Day ${WORLD.day} · settles in ${ms(WORLD.settlesAt - Date.now())}</p>
+      ${wx ? `<div class="card">${img(iconURL("storm"))}<div class="t"><b>${wx.icon} ${esc(wx.name)} until ${hh(wx.until)}</b><small>${esc(wx.note)}</small></div></div>
+      <div class="wxrow">${wx.next.map((n) => `<div class="${n.kind}"><b>${WX[n.kind]}</b>${hh(n.at)}</div>`).join("")}</div>
+      <p class="lead" style="font-size:13px">${wx.nextStorm ? `Next Thor's storm at <b>${hh(wx.nextStorm)}</b>: crops growing then lose 20% of the time they have left.` : "No Thor's storm in the next 12 hours."} The forecast comes from a public hash of the hour, so it is the same for everyone and cannot be changed.</p>` : ""}
+      <div class="grid2"><div class="stat"><span>Rune pool today</span><strong>${fmt(WORLD.poolToday, 0)}</strong></div><div class="stat"><span>Stones found</span><strong>${WORLD.stonesToday.n}</strong></div>
+      <div class="stat"><span>Farmers</span><strong>${WORLD.farmers}</strong></div><div class="stat"><span>Growing now</span><strong>${WORLD.planted}</strong></div>
+      <div class="stat"><span>Harvests</span><strong>${WORLD.harvested}</strong></div><div class="stat"><span>${WORLD.practice ? "Co-op (test ETH)" : "Sale dues to Co-op"}</span><strong>${fmt(WORLD.coopEth)} Ξ</strong></div></div>
+      ${WORLD.lastDays.length ? `<div class="h3">Past days</div>` : ""}${WORLD.lastDays.map((d) => `<div class="card"><div class="t"><b>${d.day}</b><small>${d.stones} stones · paid ${fmt(d.paid, 0)} MEAD</small></div></div>`).join("")}
+      <p class="lead" style="margin-top:12px"><a href="/docs" target="_blank">How everything works</a> · <a href="/proof" target="_blank">On-chain proof</a>${WORLD.links?.x ? ` · <a href="${WORLD.links.x}" target="_blank" rel="noopener">Follow on X</a>` : ""}</p>`;
+  }
+  if (k === "well") {
+    const next = profile?.wishNext || 0, wait = next - Date.now();
+    P.innerHTML = `<p class="lead">The well takes wishes, not payment. Toss a coin, it's free, and Mímir tells your fortune. One toss every 10 minutes.</p>
+      <div style="text-align:center;padding:10px"><button class="btn big" data-wish ${wait > 0 ? "disabled" : ""}>${wait > 0 ? "Rippling… " + ms(wait) : "Toss a coin"}</button></div><div id="fortune"></div>`;
+    P.querySelector("[data-wish]").onclick = () => { LB?.send({ t: "wish" }); sfx("splash", 0.3); };
+  }
+  if (k === "postcard") {
+    const shot = scene?.snapshot();
+    P.innerHTML = `<p class="lead">A snapshot of ${where === "lobby" ? "the Lobby" : "your Field"}, framed and ready to share.</p><div class="postcard" id="pc"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn green" data-save>Save</button><button class="btn plain" data-copy>Copy</button></div>`;
+    makePostcard(shot).then((url) => { $("#pc").innerHTML = `<img src="${url}" alt="Postcard">`; sfx("click", 0.25);
+      P.querySelector("[data-save]").onclick = () => { const a = document.createElement("a"); a.href = url; a.download = "midgard-harvest-postcard.png"; a.click(); toast("Postcard saved"); };
+      P.querySelector("[data-copy]").onclick = async () => { try { const b = await (await fetch(url)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": b })]); toast("Postcard copied"); } catch { toast("Couldn't copy the postcard. Use Save.", true); } }; });
+  }
+  if (k === "player") {
+    const o = LB?.state.players.get(extra);
+    if (!o) { P.innerHTML = `<p class="lead">This farmer just sailed off.</p>`; return; }
+    $("#shTitle").textContent = o.name;
+    P.innerHTML = `<div class="card"><img class="face" src="/assets/chars/f${o.avatar}.png" alt=""><div class="t"><b>${esc(o.name)}</b><small>${o.farmer ? "Farming in Midgard" : "Just arrived in Asgard"}</small></div><button class="btn plain" data-wave>Wave 👋</button></div>
+      <div class="h3">Whisper</div><p class="lead" style="margin:2px 0 8px">Only ${esc(o.name)} sees it. Same rules as the chat: no links, handles or addresses.</p>
+      <form id="wf" style="display:flex;gap:8px"><input class="in" id="wtext" maxlength="120" placeholder="Say hi…" autocomplete="off"><button class="btn">Send</button></form>`;
+    P.querySelector("[data-wave]").onclick = () => { LB?.send({ t: "emote", e: 5 }); toast("You waved at " + o.name + "."); closeSheet(); };
+    $("#wf").onsubmit = (e) => { e.preventDefault(); const t = $("#wtext").value.trim(); if (!t) return; LB?.send({ t: "dm", to: o.id, text: t }); $("#wtext").value = ""; closeSheet(); openChat(); };
+    setTimeout(() => $("#wtext")?.focus(), 50);
+  }
+  if (k === "me") {
+    const nameNext = profile?.nameNext || 0;
+    P.innerHTML = `<div class="h3" style="margin-top:0">Name</div><p class="lead" style="margin:2px 0 8px">Everyone in the Lobby sees it. You can change it once a week.</p>
+      <div style="display:flex;gap:8px"><input class="in" id="nm" maxlength="16" value="${esc(profile?.name || "")}"><button class="btn" data-name ${nameNext > Date.now() ? "disabled" : ""}>Save</button></div>
+      ${nameNext > Date.now() ? `<p class="lead" style="font-size:13px;margin-top:6px">Next change in ${ms(nameNext - Date.now())}</p>` : ""}
+      <div class="h3">Look</div><div class="seeds" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))">${Array.from({ length: AVATARS }, (_, i) => `<div class="seed" data-av="${i}" style="padding:6px;${profile?.avatar === i ? "border-color:var(--orange)" : ""}"><img src="/assets/chars/f${i}.png" style="width:48px;height:48px" alt=""></div>`).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn plain" data-mute>${muted ? "Sound off" : "Sound on"}</button><button class="btn plain" data-names>${showNames ? "Hide the other players" : "Show the other players"}</button><span style="flex:1"></span><button class="btn red" data-out>Sign out</button></div>
+      <p class="lead" style="margin-top:12px;font-size:13px">Wallet ${ME.wallet}</p>`;
+    P.querySelectorAll("[data-av]").forEach((b) => (b.onclick = () => saveProfile({ avatar: +b.dataset.av })));
+    P.querySelector("[data-name]").onclick = () => saveProfile({ name: $("#nm").value });
+    P.querySelector("[data-mute]").onclick = () => { muted = !muted; try { localStorage.setItem("mh-mute", muted ? "1" : "0"); } catch {} render("me"); };
+    P.querySelector("[data-names]").onclick = () => { showNames = !showNames; if (scene) scene.others.forEach((o) => (o.hidden = !showNames)); rebuild(); render("me"); };
+    P.querySelector("[data-out]").onclick = async () => { await api("/api/auth/logout", {}).catch(() => {}); location.reload(); };
+  }
+}
+let showNames = true;
+function showProfile() { $("#cName").textContent = profile.name; $("#cFace").src = `/assets/chars/f${profile.avatar}.png`; scene?.setMe({ name: profile.name, avatar: profile.avatar }); }
+async function saveProfile(o) { try { const r = await api("/api/profile", o); Object.assign(profile, r); showProfile(); toast("Saved."); if (sheetKey === "me") render("me"); } catch (e) { toast(e.message, true); } }
+$("#cMe").onclick = () => openSheet("me");
+
+async function makePostcard(shot) {
+  const im = new Image(); im.src = shot; await im.decode();
+  const W = 1200, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#fff8ec"; x.fillRect(0, 0, W, H);
+  const s = Math.max((W - 60) / im.width, (H - 170) / im.height), w = im.width * s, h = im.height * s;
+  x.save(); x.beginPath(); x.roundRect(30, 30, W - 60, H - 140, 22); x.clip(); x.imageSmoothingEnabled = false; x.drawImage(im, 30 + (W - 60 - w) / 2, 30 + (H - 140 - h) / 2, w, h); x.restore();
+  const mono = new Image(); mono.src = "/img/emblem.png"; await mono.decode().catch(() => {}); x.drawImage(mono, 30, H - 110, 84, 84);
+  x.fillStyle = "#4a2a6a"; x.font = "700 40px Fredoka, sans-serif"; x.fillText(where === "lobby" ? "Greetings from Asgard!" : "Greetings from my Midgard field!", 120, H - 62);
+  x.fillStyle = "#6c5a7a"; x.font = "700 22px Nunito, sans-serif"; x.fillText("midgardharvest.fun · a cozy Norse farming game on Robinhood Chain", 120, H - 30);
+  return c.toDataURL("image/png");
+}
+
+// ---------- planting / harvesting at the Field ----------
+function plant(seed, slot) { act(() => api("/api/plant", { pack: seed, slot }), (r) => { sfx("grass", 0.4); return r.tended ? `Planted! It also tends deed #${r.tended} for 7 days.` : "Planted! Come back when it's ripe."; }); }
+function harvest(slot) { act(() => api("/api/harvest", { slot }), (r) => { sfx("coin"); const h = r.harvested[0]; return `Harvested ${h.name} (${h.rarity})${h.boarDigging ? " · Gullinbursti is sniffing…" : ""}`; }); }
+function onPlot(slot) {
+  if (!ME) return; const s = ME.plot.find((x) => x.slot === slot);
+  if (s && gnow() >= s.ripe) return harvest(slot);
+  openSheet("plot", slot);
+}
+
+// ---------- pack opening ----------
+function showRip() {
+  if (!revealQueue.length || !$("#rip").hidden) return;
+  const list = revealQueue.splice(0, 25); $("#rip").hidden = false; $("#ripTitle").textContent = list.length > 1 ? `Tap the packs to rip them open (${list.length})` : "Tap the pack to rip it open";
+  $("#cards").classList.toggle("many", list.length > 8); $("#ripAll").hidden = list.length < 2;
+  $("#cards").innerHTML = list.map((s, i) => `<div class="flip" data-i="${i}" style="--rc:${RC[s.rarity]}"><div class="in"><div class="fa"><img src="${cv2url(packArt(s.tier))}" style="width:96px;height:132px;image-rendering:pixelated" alt=""></div>
+    <div class="ba"><img src="${cv2url(crop(s.crop))}" style="width:72px;height:72px;image-rendering:pixelated" alt=""><b>${esc(s.crop)}</b><span class="tagr ${s.rarity}">${s.rarity}</span></div></div></div>`).join("");
+  let left = list.length;
+  $("#cards").querySelectorAll(".flip").forEach((f) => (f.onclick = () => { if (f.classList.contains("open")) return; const s = list[+f.dataset.i]; f.querySelector(".fa img").src = cv2url(packArt(s.tier, true)); setTimeout(() => f.classList.add("open"), 180); sfx(["legendary", "mythic", "epic"].includes(s.rarity) ? "bonus" : "click", 0.35); if (!--left) $("#ripTitle").textContent = "Fresh seeds for your field!"; }));
+  $("#ripAll").onclick = () => $("#cards").querySelectorAll(".flip:not(.open)").forEach((f, i) => setTimeout(() => f.click(), i * 90));
+  $("#ripDone").textContent = "Done"; $("#ripDone").onclick = () => { $("#rip").hidden = true; showRip(); if (where === "field" && ME.seeds.length) toast("Tap an empty soil tile to plant."); };
+}
+
+// ---------- Hearthlands ----------
+const RCOL = { Common: "#a8957a", Rare: "#3b8fe0", Epic: "#9b5de5", Legendary: "#e0a019", Mythic: "#ff4fa8", Unrevealed: "#9a8aa6" };
+async function renderLands(P) {
+  const L = await api("/api/lands").catch((e) => ({ error: e.message })); if (L.error) { P.innerHTML = `<p class="empty">${esc(L.error)}</p>`; return; }
+  if (sheetKey !== "lands") return;
+  const C = WORLD.contracts || {}, live = LIVE() && C.deed && C.staking;
+  P.innerHTML = `<p class="lead">Stake a deed and build a Fert Deck (0.01 Ξ): it makes 0.5 Fertilizer a day per point of Fertility, up to 3 days stored. Every seed planted tends one staked deed for 7 days, and tended deeds share 30% of each Co-op buy by Fertility.</p>
+    ${L.practice ? `<div class="card">${img("/img/deed-unrevealed.png")}<div class="t"><b>Practice deed</b><small>try the land loop with a test deed (up to 3)</small></div><button class="btn" data-ld="test">Get one</button></div>` : ""}
+    ${live ? `<div class="card">${img("/img/deed-unrevealed.png")}<div class="t"><b>Mint a deed</b><small>3,333 deeds · rarity revealed after the mint</small></div><button class="btn" data-ld="mint">Mint</button></div>` : ""}
+    <div class="grid2"><div class="stat"><span>Fertilizer in Bag</span><strong>${ME.fert}</strong></div><div class="stat"><span>Deck speed</span><strong>${Math.round(L.networkRate * 100)}%</strong></div></div>
+    <div class="card">${img(iconURL("fert"))}<div class="t"><b>Collect Fertilizer</b><small>from all your Fert Decks</small></div><button class="btn green" data-ld="fert">Collect</button></div>
+    <div class="h3">Your deeds</div>
+    ${L.deeds.map((d) => `<div class="card" style="flex-wrap:wrap">${img(`/img/deed-${(d.rarity || "unrevealed").toLowerCase()}.png`)}<div class="t"><b>Deed #${d.id} · <span style="color:${RCOL[d.rarity]}">${d.rarity}</span></b>
+      <small>${d.realm} · Fertility ${d.fertility} · ${d.staked ? "staked" : "not staked"}${d.deck ? " · Fert Deck" : ""}${d.staked ? " · tended " + d.tendedDays + "d" : ""}</small>
+      ${d.deck ? `<small>Fertilizer ${d.fertStored} / ${d.fertCap}</small>` : ""}${d.cellarEth != null ? `<small>Root Cellar ${fmt(d.cellarEth, 6)} Ξ · Windfall ${fmt(d.windfall, 0)} MEAD</small>` : ""}</div>
+      <span style="display:flex;gap:6px;flex-wrap:wrap">${!d.staked ? `<button class="btn sm" data-ld="stake" data-id="${d.id}">Stake</button>` : `<button class="btn plain sm" data-ld="unstake" data-id="${d.id}">Unstake</button>${d.deck ? "" : `<button class="btn sm" data-ld="deck" data-id="${d.id}">Build Deck</button>`}${live ? `<button class="btn red sm" data-ld="burn" data-id="${d.id}" data-c="${d.cellarWei}" data-w="${d.windfallWei}">Burn</button>` : ""}`}</span></div>`).join("") || `<p class="empty">You don't own a deed yet.</p>`}
+    <div class="h3">Co-op Rewards</div>
+    <div class="card">${img(iconURL("mead"))}<div class="t"><b>${fmt(L.rewardsTotal, 0)} MEAD earned</b><small>a claim pays 90% (5% to the Silo, 5% to the next day)</small></div><button class="btn" data-ld="rewards">Claim</button></div>
+    ${L.rewardsDays.map((r) => `<div class="card"><div class="t"><b>${r.day}</b><small>${fmt(r.amount, 0)} MEAD</small></div></div>`).join("")}
+    ${live && C.items ? `<div class="h3">Trade Fertilizer</div>
+      <div class="card"><div class="t"><b>Export to your wallet</b><small>${L.export.left} left in the next 24h (limit ${L.export.limit})</small></div><input class="in" id="exAmt" type="number" min="1" value="1" style="width:70px"><button class="btn sm" data-ld="export">Export</button></div>
+      <div class="card"><div class="t"><b>Import from your wallet</b><small>burns the item, adds it to your Bag</small></div><input class="in" id="imAmt" type="number" min="1" value="1" style="width:70px"><button class="btn sm" data-ld="import">Import</button></div>` : ""}`;
+  P.querySelectorAll("[data-ld]").forEach((b) => (b.onclick = () => {
+    const id = b.dataset.id, k = b.dataset.ld, again = () => render("lands");
+    if (k === "test") return act(() => api("/api/lands/test-deed", {}), (r) => `You got deed #${r.id}: ${r.rarity}, Fertility ${r.fertility}.`).then(again);
+    if (k === "fert") return act(() => api("/api/lands/fert", {}), (r) => `Collected ${r.fertilizer} Fertilizer.`).then(again);
+    if (!live) { if (k === "rewards") return act(() => api("/api/lands/rewards", {}), (r) => `Claimed ${fmt(r.paid, 0)} MEAD.`).then(again); return act(() => api("/api/lands/" + k, { id }), "Done.").then(again); }
+    if (k === "mint") return act(async () => { const { ethers } = await ethersLib(); const raw = await window.ethereum.request({ method: "eth_call", params: [{ to: C.deed, data: new ethers.Interface(["function price() view returns (uint256)"]).encodeFunctionData("price") }, "latest"] }); return landTx(C.deed, "function mint(uint256 qty) payable", [1], BigInt(raw)); }, "Minted! Your deed appears here in a few seconds.");
+    if (k === "stake") return act(async () => { await landTx(C.deed, "function setApprovalForAll(address operator, bool approved)", [C.staking, true]); return landTx(C.staking, "function stake(uint256[] ids)", [[id]]); }, "Staked.");
+    if (k === "unstake") return act(() => landTx(C.staking, "function unstake(uint256[] ids)", [[id]]), "Unstaked. The deed is back in your wallet.");
+    if (k === "deck") return act(() => landTx(C.staking, "function buildDeck(uint256 id) payable", [id], 10n ** 16n), "Fert Deck built. It starts making Fertilizer now.");
+    if (k === "burn") { if (prompt("Burning destroys deed #" + id + " forever. Type BURN to confirm.") !== "BURN") return;
+      const minC = BigInt(b.dataset.c || 0) * 99n / 100n, minW = BigInt(b.dataset.w || 0) * 99n / 100n;
+      return act(() => landTx(C.staking, "function burn(uint256 id, uint256 minEth, uint256 minMead)", [id, minC, minW]), "Burned. The Root Cellar ETH and the Windfall are in your wallet."); }
+    if (k === "rewards") return act(async () => { const c = await api("/api/claims"); if (!c.rewards?.sig) throw new Error("No Co-op Rewards to claim yet."); return landTx(c.rewards.contract, "function claim(uint256 total, bytes sig)", [c.rewards.total, c.rewards.sig]); }, "Co-op Rewards claimed.");
+    if (k === "export") return act(async () => { const x = await api("/api/lands/export", { amount: +$("#exAmt").value }); return landTx(x.items, "function exportItems(uint256 id, uint256 amount, uint256 nonce, bytes sig)", [1, x.amount, x.nonce, x.sig]); }, "Fertilizer exported to your wallet.");
+    if (k === "import") return act(() => landTx(C.items, "function importItems(uint256 id, uint256 amount)", [1, +$("#imAmt").value]), "Imported. It reaches your Bag in a few seconds.");
+  }));
+}
+async function renderRanks(P) {
+  const R = await api("/api/ranks").catch(() => null); if (!R || sheetKey !== "ranks") return;
+  const tabs = { harvest: ["All-time harvest", (r) => `${r.n} crops · ${fmt(r.v)} Ξ`], week: ["This week", (r) => `${r.n} crops · ${fmt(r.v)} Ξ`], stones: ["Rune Stones", (r) => `${r.n} stones · ${fmt(r.v, 0)} MEAD`], boars: ["Boar level", (r) => `level ${r.n}`], brewers: ["Mead brewers", (r) => `${r.n} mead · ${fmt(r.v)} Ξ this week`] };
+  const rows = R[rankTab] || [], medal = ["#f2c94c", "#c7d0de", "#d39a5a"];
+  P.innerHTML = `<p class="lead">The statue remembers the best farmers in Midgard. ${R.online} farmer${R.online === 1 ? "" : "s"} in the Lobby right now.</p>
+    <div class="seg" style="flex-wrap:wrap">${Object.entries(tabs).map(([k, [n]]) => `<button data-rt="${k}" class="${k === rankTab ? "on" : ""}">${n}</button>`).join("")}</div>
+    ${rows.map((r) => `<div class="card"><div style="width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 16px var(--font-head);background:${medal[r.rank - 1] || "var(--cream2)"}">${r.rank}</div><div class="t"><b>${esc(r.name)}</b><small>${r.short} · ${tabs[rankTab][1](r)}</small></div></div>`).join("") || `<p class="empty">Nobody here yet. Be the first!</p>`}`;
+  P.querySelectorAll("[data-rt]").forEach((b) => (b.onclick = () => { rankTab = b.dataset.rt; renderRanks(P); }));
+}
+async function claimsBox() {
+  const box = $("#claimBox"); if (!box || !LIVE()) return;
+  const c = await api("/api/claims").catch(() => null); if (!c || !c.barn) return;
+  const E = (w) => Number(BigInt(w)) / 1e18, rows = [];
+  if (c.dwarf.sig) rows.push(`<div class="card"><div class="t"><b>Dwarf Exchange</b><small>${fmt(E(c.dwarf.owed))} ETH to claim</small></div><button class="btn blue" data-cl="dwarf">Claim ETH</button></div>`);
+  if (c.meadhall.sig) rows.push(`<div class="card"><div class="t"><b>Mead Hall</b><small>${fmt(E(c.meadhall.owedEth))} ETH of $MEAD to claim</small></div><button class="btn" data-cl="meadhall">Claim MEAD</button></div>`);
+  if (c.runes.sig) rows.push(`<div class="card"><div class="t"><b>Rune Stones</b><small>${fmt(E(c.runes.owed), 0)} MEAD to withdraw</small></div><button class="btn" data-cl="runes">Withdraw</button></div>`);
+  box.innerHTML = rows.join("");
+  box.querySelectorAll("[data-cl]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.cl;
+    if (k === "dwarf") return act(() => barnCall("claim", [c.dwarf.total, c.dwarf.sig]), "ETH claimed to your wallet.");
+    if (k === "meadhall") return act(() => barnCall("claimMead", [c.meadhall.total, c.meadhall.minOut, c.meadhall.sig]), "$MEAD bought and sent to your wallet.");
+    return act(async () => { const { ethers } = await ethersLib(); return sendTx(c.vault, new ethers.Interface(["function claim(uint256 total, bytes sig)"]).encodeFunctionData("claim", [c.runes.total, c.runes.sig])); }, "$MEAD withdrawn to your wallet.");
+  }));
+}
+
+// ---------- scenes ----------
+const HEIMDALL = ["I am Heimdall. I see every farmer who crosses the Bifröst.", "Welcome to Asgard, farmer. The mead in Valhalla is on the house... once you sell a crop there.", "I can hear the grass grow. Yours is doing fine.", "When Ragnarök comes I will blow the Gjallarhorn. Until then: plant something.", "Odin's statue remembers the best farmers. Will you be one?"];
+const JORMUNGANDR = ["Jörmungandr sleeps in the sea around Midgard, biting his own tail. Best not to wake him.", "The world serpent shifts in his sleep. Your crops are safe... for now.", "A coil of Jörmungandr rises from the waves and sinks again. The sea of Midgard is his."];
+const MJOLNIR = ["You grab Mjölnir and pull... it does not move. Only the worthy can lift it.", "Mjölnir hums. Maybe after a mythic harvest?", "Thor left it here for a reason. Not today.", "Your farmer strains, sweats, and gives up. Classic."];
+let heimIdx = 0;
+function onAction(a) {
+  if (a === "sail") return sail();
+  if (a === "heimdall") { return toast("Heimdall: " + HEIMDALL[heimIdx++ % HEIMDALL.length]); }
+  if (a === "jormungandr") { sfx("splash", 0.3); return toast(JORMUNGANDR[Math.floor(Math.random() * JORMUNGANDR.length)]); }
+  if (a === "mjolnir") { sfx("click", 0.3); return toast(MJOLNIR[Math.floor(Math.random() * MJOLNIR.length)]); }
+  if (a === "well" || a === "postcard" || TITLES[a]) return openSheet(a);
+}
+window.__scene = () => scene;   // lets automated checks find on-screen positions
+const zoomPref = { field: 0, lobby: 0 };   // the player's zoom, kept per place
+function rebuild() {
+  scene?.destroy();
+  const map = where === "lobby" ? lobbyMap() : fieldMap();
+  scene = createScene($("#c"), map, { name: profile?.name || "You", avatar: profile?.avatar ?? 0, homePig: where === "field" && !!ME?.boar, showNames,
+    dockLabel: where === "lobby" ? "Bifröst · home to Midgard" : "Sail to Asgard", onAction, onPlot, onPet: () => LB?.send({ t: "pet" }),
+    onPlayer: (id) => openSheet("player", id), zoom: zoomPref[where],
+    onZoom: (Z, bias, lo, hi) => { zoomPref[where] = bias; $("#zIn").disabled = bias >= hi; $("#zOut").disabled = bias <= lo; },
+    onMove: where === "lobby" ? (x, y, dir) => LB?.send({ t: "move", x, y, dir }) : null });
+  if (where === "field" && ME) scene.setField(fieldView());
+  wxShown = WORLD?.weather?.kind || null; showWeather(); farmFlags();
+  if (where === "lobby" && LB?.here === "lobby" && LB.state) { for (const p of LB.state.players.values()) scene.addOther(p); if (LB.state.pig) scene.pigTo(LB.state.pig.x, LB.state.pig.y); if (!showNames) scene.others.forEach((o) => (o.hidden = true)); }
+}
+$("#zIn").onclick = () => scene?.zoomBy(1); $("#zOut").onclick = () => scene?.zoomBy(-1);
+async function sail() {
+  const to = where === "lobby" ? "field" : "lobby";
+  $("#sailing").textContent = to === "lobby" ? "Crossing the Bifröst to Asgard…" : "Sailing home to Midgard…"; $("#sailing").classList.add("on"); sfx("splash", 0.25); closeSheet();
+  await new Promise((r) => setTimeout(r, 450));
+  where = to; $("#place").textContent = where === "lobby" ? "Asgard · Lobby" : "Your Field · Midgard"; $("#sailT").textContent = where === "lobby" ? "Home" : "Asgard";
+  $("#sail").querySelector("img").src = iconURL(where === "lobby" ? "home" : "boat");
+  rebuild(); if (ME) connectLobby(); status(); load();
+  setTimeout(() => $("#sailing").classList.remove("on"), 250);
+}
+$("#sail").onclick = sail;
+
+// ---------- chat: everyone can talk, in Asgard (with your farmer walking around) or from your Field (chat only) ----------
+let lastWhisper = null;
+const chatTitle = () => (LB?.here === "lobby" ? `Asgard chat · ${LB.state.players.size + 1} here` : "Farmers' chat · from Midgard");
+function connectLobby() {
+  disconnectLobby();
+  const here = where, ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/lobby" + (here === "lobby" ? "" : "?mode=chat"));
+  LB = { ws, here, unread: 0, state: { players: new Map(), pig: null }, send: (o) => ws.readyState === 1 && ws.send(JSON.stringify(o)) };
+  // if the welcome never comes (a stalled connection), drop it and try again so nobody waits forever
+  setTimeout(() => { if (LB?.ws === ws && !LB.state.me && ws.readyState !== 3) { logLine({ sys: true, text: "Still sailing… trying again." }); try { ws.close(); } catch {} } }, 6000);
+  if (here === "lobby") { $("#chat").hidden = false; $("#chatOpen").hidden = true; if (innerWidth < 760) { $("#chat").classList.add("small"); $("#chatSize").textContent = "▴"; } }
+  else { $("#chat").hidden = true; $("#chatOpen").hidden = false; }
+  setUnread(0); $("#chatTitle").textContent = chatTitle();
+  $("#log").innerHTML = `<p class="sys">${here === "lobby" ? "Heading to the Lobby…" : "Joining the farmers' chat…"}</p>`;
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data), st = LB.state, asg = here === "lobby", unseen = () => { if ($("#chat").hidden) setUnread(LB.unread + 1); };
+    if (m.t === "welcome") {
+      profile = { ...m.profile }; $("#cName").textContent = profile.name; $("#cFace").src = `/assets/chars/f${profile.avatar}.png`;
+      st.players = new Map(m.players.map((p) => [p.id, p])); st.pig = m.pig; st.me = m.you.id;
+      if (asg) { scene?.setMe({ name: profile.name, avatar: profile.avatar, x: m.you.x, y: m.you.y }); scene?.clearOthers(); for (const p of m.players) scene?.addOther({ ...p, hidden: !showNames }); scene?.pigTo(m.pig.x, m.pig.y); }
+      $("#log").innerHTML = "";
+      logLine({ sys: true, text: asg ? "Welcome to Asgard! Tap to walk, tap a building to visit it, tap a farmer to wave or whisper. Heimdall guards the Bifröst." : "You're chatting from your Field. Sail to Asgard to meet the other farmers in person." });
+      if (!m.canChat) logLine({ sys: true, text: "Chat opens after your first seed pack. You can listen here." });
+      m.chat.forEach(logLine); $("#chatTitle").textContent = chatTitle(); if (asg) sfx("bonus", 0.2);
+    }
+    if (m.t === "join") { st.players.set(m.p.id, m.p); if (asg) scene?.addOther({ ...m.p, hidden: !showNames }); $("#chatTitle").textContent = chatTitle(); }
+    if (m.t === "leave") { st.players.delete(m.id); if (asg) scene?.removeOther(m.id); $("#chatTitle").textContent = chatTitle(); }
+    if (m.t === "move") { const p = st.players.get(m.id); if (p) Object.assign(p, { x: m.x, y: m.y, dir: m.dir }); if (asg) scene?.moveOther(m.id, m.x, m.y, m.dir); }
+    if (m.t === "chat") { logLine(m); if (!m.system && asg) scene?.say(m.id === st.me ? "me" : m.id, m.text); if (m.id !== st.me) unseen(); }
+    if (m.t === "dm") { lastWhisper = m.from; logLine({ dmFrom: m.from, text: m.text }); toast("✉ " + m.from + ": " + m.text); sfx("click", 0.3); unseen(); }
+    if (m.t === "dm-sent") { lastWhisper = m.to; logLine({ dmTo: m.to, text: m.text }); }
+    if (m.t === "emote" && asg) scene?.emote(m.id === st.me ? "me" : m.id, m.e);
+    if (m.t === "pig" && asg) { st.pig = { x: m.x, y: m.y }; scene?.pigTo(m.x, m.y); }
+    if (m.t === "pet" && asg) { scene?.hearts(3); if (m.id === st.me) toast(["Oink! The pig loves you.", "Happy pig noises.", "The pig wiggles its tail."][m.hearts % 3]); }
+    if (m.t === "wish") { profile.wishNext = m.next; scene?.coins(15, 16); sfx(m.rare ? "bonus" : "coin", 0.35); if (sheetKey === "well") { render("well"); $("#fortune").innerHTML = `<div class="card" style="${m.rare ? "outline:3px solid var(--r-legendary)" : ""}"><div class="t"><b>${m.rare ? "✦ " : ""}${esc(m.fortune)}</b><small>Mímir has spoken.</small></div></div>`; } }
+    if (m.t === "profile" && m.id === st.me) { profile = { ...profile, name: m.name, avatar: m.avatar }; showProfile(); }   // the latest save always wins, even over an older welcome
+    if (m.t === "profile") { const p = st.players.get(m.id); if (p) Object.assign(p, { name: m.name, avatar: m.avatar }); if (asg) scene?.updateOther(m.id, { name: m.name, avatar: m.avatar }); }
+    if (m.t === "profile-ok") { Object.assign(profile, m); if (m.name) $("#cName").textContent = m.name; if (m.avatar != null) $("#cFace").src = `/assets/chars/f${m.avatar}.png`; scene?.setMe({ name: profile.name, avatar: profile.avatar }); toast("Saved."); if (sheetKey === "me") render("me"); }
+    if (m.t === "notice") toast(m.text, true);
+    if (m.t === "kicked") { toast(m.why, true); LB.kicked = true; }
+  };
+  ws.onclose = () => { if (LB?.ws === ws && where === here) { logLine({ sys: true, text: LB.kicked ? "Sailed off." : "Lost the chat. Reconnecting…" }); if (!LB.kicked) setTimeout(() => LB?.ws === ws && where === here && connectLobby(), 2500); } };
+}
+function disconnectLobby() { if (LB) { const w = LB.ws; LB = null; try { w.close(); } catch {} } $("#chat").hidden = true; $("#chatOpen").hidden = true; }
+function setUnread(n) { if (!LB) return; LB.unread = n; $("#chatOpen span").textContent = n ? `Chat (${n})` : "Chat"; $("#chatOpen").classList.toggle("dot", n > 0); }
+function logLine(m) {
+  const L = $("#log"), p = document.createElement("p");
+  if (m.id === "news") { p.className = "news"; p.textContent = "✦ " + m.text; }
+  else if (m.dmFrom) { p.className = "dm"; p.textContent = "✉ " + m.dmFrom + " whispers: " + m.text; }
+  else if (m.dmTo) { p.className = "dm"; p.textContent = "✉ to " + m.dmTo + ": " + m.text; }
+  else if (m.sys || m.system) { p.className = "sys"; p.textContent = m.text; }
+  else p.innerHTML = `<b>${esc(m.name)}</b> ${esc(m.text)}`;
+  L.append(p); while (L.children.length > 80) L.firstChild.remove(); L.scrollTop = L.scrollHeight;
+}
+$("#chatForm").onsubmit = (e) => {
+  e.preventDefault(); const t = $("#chatIn").value.trim(); if (!t) return;
+  let w;
+  if (/^\/\d+$/.test(t)) LB?.send({ t: "emote", e: +t.slice(1) });
+  else if ((w = /^\/w\s+(\S+)\s+(.+)$/i.exec(t))) LB?.send({ t: "dm", to: w[1], text: w[2] });
+  else if ((w = /^\/r\s+(.+)$/i.exec(t))) { if (!lastWhisper) return toast("Nobody has whispered to you yet.", true); LB?.send({ t: "dm", to: lastWhisper, text: w[1] }); }
+  else if (/^\/(w|r)\b/i.test(t)) return toast("Whisper with /w name message, reply with /r message.", true);
+  else LB?.send({ t: "chat", text: t });
+  $("#chatIn").value = ""; sfx("click", 0.15);
+};
+$("#chatIn").addEventListener("input", (e) => { $("#emotes").hidden = e.target.value !== "/"; });
+$("#chatIn").addEventListener("keydown", (e) => { if (e.key === "Escape") e.target.blur(); });
+$("#emotes").innerHTML = Array.from({ length: 20 }, (_, i) => `<button type="button" data-e="${i + 1}"><img src="/assets/emote/${i + 1}.png" alt="emote ${i + 1}"></button>`).join("");
+$("#emotes").onclick = (e) => { const b = e.target.closest("[data-e]"); if (!b) return; LB?.send({ t: "emote", e: +b.dataset.e }); $("#emotes").hidden = true; $("#chatIn").value = ""; };
+$("#emoteBtn").onclick = () => ($("#emotes").hidden = !$("#emotes").hidden);
+$("#chatSize").onclick = () => { $("#chat").classList.toggle("small"); $("#chatSize").textContent = $("#chat").classList.contains("small") ? "▴" : "▾"; };
+$("#chatClose").onclick = () => { $("#chat").hidden = true; $("#chatOpen").hidden = false; };
+function openChat() { $("#chat").hidden = false; $("#chatOpen").hidden = true; setUnread(0); }
+$("#chatOpen").onclick = openChat;
+
+// ---------- boot ----------
+await loadAssets();
+WORLD = await api("/api/world").catch(() => null);
+setInterval(async () => { WORLD = await api("/api/world").catch(() => WORLD); showWeather(); }, 30000);
+$("#cWx").onclick = () => { sfx("click", 0.2); openSheet("day"); };
+if (new URLSearchParams(location.search).get("go") === "lobby") where = "lobby";
+await load();
+$("#place").textContent = where === "lobby" ? "Asgard · Lobby" : "Your Field · Midgard"; $("#sailT").textContent = where === "lobby" ? "Home" : "Asgard";
+if (where === "lobby") $("#sail").querySelector("img").src = iconURL("home");
+rebuild(); if (ME) connectLobby();
+// pull the profile name once so the chip shows it even before the first Lobby visit
+if (ME) { profile = await api("/api/profile").catch(() => null); if (profile) showProfile(); }
+</script>
+</body></html>

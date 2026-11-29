@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="/img/logo.png"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof · Midgard Harvest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/theme.css">
+<style>
+  body{background:#2b1a3f}
+  .wrap{max-width:1000px;margin:0 auto;padding:92px 16px 60px}
+  h1{font:700 36px var(--font-head);color:#fff;text-shadow:0 3px 0 rgba(20,12,3,.35);margin:8px 0}
+  .wrap>p,.msg{color:#efe6ff}
+  .card,.st{background:var(--cream);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-top:14px;color:var(--ink)}
+  .st span{display:block;font:700 11px var(--font-head);letter-spacing:.8px;text-transform:uppercase;color:var(--muted)} .st b{font:700 24px var(--font-head)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font:600 13px var(--font)} td{padding:7px 6px;border-bottom:2px solid var(--cream2);word-break:break-all}
+  button{appearance:none;border:0;cursor:pointer;font:700 15px var(--font-head);color:var(--orange-ink);background:var(--orange);border-radius:999px;padding:9px 18px;box-shadow:inset 0 -4px 0 var(--orange-d);margin:8px 6px 0 0}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .card a{color:var(--blue-d)} .card .msg,.card p{color:var(--ink2)}
+  label{display:block;font:700 12px var(--font-head);letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-top:12px}
+  input{width:100%;font:700 15px var(--font);padding:9px 12px;background:#fff;color:var(--ink);border:3px solid var(--cream3);border-radius:14px}
+  ol{padding-left:22px} li{margin:6px 0;color:var(--ink2)} li.ok{color:var(--green-d)} li.run{color:var(--orange-d)} li.err{color:var(--red-d)}
+  pre{background:#fff;border:3px solid var(--cream3);border-radius:14px;padding:12px;overflow:auto;font:600 12px ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}h1{font-size:28px}}
+</style></head>
+<body>
+<header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/proof" class="on">Proof</a></nav><span style="flex:1"></span><a class="btn sm" href="/play">Play</a></header>
+<div class="wrap">
+  <h1>Don't trust us. Check the chain.</h1>
+  <p class="msg" id="mode">READING THE CONTRACTS…</p>
+  <div class="grid" id="stats"></div>
+  <div class="card"><b>Anyone can run these</b><p class="msg">They move funds only where the contracts say. The Co-op buy pays you 0.1% of what it spends.</p>
+    <button data-act="buy">Run the Co-op buy</button><button data-act="distribute">Distribute pool taxes</button><button data-act="sweep">Sweep the Barn to the Co-op</button><p class="msg" id="actMsg"></p></div>
+  <div class="card"><b>Contracts on Robinhood Chain</b><table id="addrs"></table></div>
+</div>
+<script type="module">
+const $ = (s) => document.querySelector(s), fmt = (n, d = 4) => n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
+let D = null;
+async function load() {
+  D = await (await fetch("/api/onchain")).json();
+  if (!D || D.live === false) { $("#mode").textContent = D?.practice ? "PRACTICE MODE: THE CONTRACTS ARE NOT LIVE YET." : "THE CONTRACTS ARE NOT LIVE YET."; return; }
+  if (D.error) { $("#mode").textContent = "COULD NOT READ THE CHAIN RIGHT NOW: " + D.error; return; }
+  $("#mode").textContent = "LIVE · READ FROM ROBINHOOD CHAIN AT " + new Date().toLocaleTimeString();
+  const s = [["Mead Co-op", fmt(D.coopEth) + " Ξ", "next buy ≈ " + fmt(D.coopDue, 6) + " Ξ"], ["Rune Vault", fmt(D.vaultMead, 0) + " MEAD", "pays Rune Stones"], ["Freyr's Barn", fmt(D.barnEth) + " Ξ", (D.barnReserve > 1e30 ? "reserve not set: nothing can be swept" : "reserve " + fmt(D.barnReserve) + " Ξ for payouts")],
+    ["$MEAD price", D.meadPerEth ? fmt(1 / D.meadPerEth, 12) + " Ξ" : "—", fmt(D.meadPerEth, 0) + " per ETH"], ["Buy tax now", (D.buyTaxBps / 100).toFixed(2) + "%", "2% after the first 6 hours"],
+    ["Sell tax now", (3 + D.sellSurgeBps / 100).toFixed(2) + "%", D.sellSurgeBps ? "heavy-selling surge on" : "base"], ["Taxes waiting", fmt(D.owedEth, 6) + " Ξ", fmt(D.owedMead, 0) + " MEAD"]];
+  $("#stats").innerHTML = s.map(([a, b, c]) => `<div class="st"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join("");
+  $("#addrs").innerHTML = Object.entries(D.contracts).filter(([k, v]) => /^0x[0-9a-fA-F]{40}$/.test(String(v))).map(([k, v]) => `<tr><td>${k}</td><td><a target="_blank" rel="noopener" href="https://robinhoodchain.blockscout.com/address/${v}">${v}</a></td></tr>`).join("");
+}
+document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = async () => {
+  try {
+    if (!D?.contracts) throw new Error("Not live yet."); if (!window.ethereum) throw new Error("No wallet found.");
+    const { ethers } = await import("https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm");
+    const bp = new ethers.BrowserProvider(window.ethereum); await bp.send("eth_requestAccounts", []); const sg = await bp.getSigner();
+    const map = { buy: [D.contracts.coop, "function buy()"], distribute: [D.contracts.hook, "function distribute()"], sweep: [D.contracts.barn, "function sweep()"] }[b.dataset.act];
+    const c = new ethers.Contract(map[0], [map[1]], sg); $("#actMsg").textContent = "Confirm in your wallet…";
+    await (await c[b.dataset.act]()).wait(); $("#actMsg").textContent = "Done."; load();
+  } catch (e) { $("#actMsg").textContent = e.shortMessage || e.message; }
+}));
+load(); setInterval(load, 30000);
+</script></body></html>

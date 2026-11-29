@@ -1,0 +1,43 @@
+/* Midgard Harvest UI theme: cream panels, rounded corners, chunky drop shadows, warm orange buttons, night-blue sky. */
+:root{
+  --night:#222a4a; --night2:#2b3560; --plum:#3b2147; --plum2:#4a2a6a;
+  --cream:#fff8ec; --cream2:#f6ead2; --cream3:#ead9b8; --ink:#3b2a4a; --ink2:#6c5a7a; --muted:#9a8aa6;
+  --orange:#ffb547; --orange-d:#d9822b; --orange-ink:#4a2a10;
+  --green:#66c860; --green-d:#3f9a3c; --blue:#5aa5e2; --blue-d:#3b7cc0; --red:#ff6b5b; --red-d:#c94436; --gold:#f2c94c;
+  --r-common:#a8957a; --r-uncommon:#4fa83f; --r-rare:#3b8fe0; --r-epic:#9b5de5; --r-legendary:#e0a019; --r-mythic:#ff4fa8;
+  --shadow:0 5px 0 rgba(20,12,3,.24); --radius:22px;
+  --font-head:"Fredoka","Nunito",system-ui,sans-serif; --font:"Nunito",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--ink);font:600 15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{font-family:var(--font-head);margin:0;line-height:1.1}
+[hidden]{display:none !important}
+.btn{appearance:none;border:0;cursor:pointer;font:700 15px var(--font-head);letter-spacing:.2px;color:var(--orange-ink);background:var(--orange);
+  border-radius:999px;padding:9px 18px;box-shadow:inset 0 -4px 0 var(--orange-d),0 3px 0 rgba(20,12,3,.2);transition:transform .08s,filter .12s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--orange-d)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.green{background:var(--green);color:#fff;box-shadow:inset 0 -4px 0 var(--green-d),0 3px 0 rgba(20,12,3,.2)}
+.btn.blue{background:var(--blue);color:#fff;box-shadow:inset 0 -4px 0 var(--blue-d),0 3px 0 rgba(20,12,3,.2)}
+.btn.plain{background:var(--cream2);color:var(--ink);box-shadow:inset 0 -4px 0 var(--cream3),0 3px 0 rgba(20,12,3,.12)}
+.btn.red{background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 var(--red-d)}
+.btn.big{font-size:22px;padding:14px 34px;border:5px solid var(--cream);box-shadow:inset 0 -6px 0 var(--orange-d),0 6px 0 rgba(20,12,3,.3)}
+.btn.sm{font-size:13px;padding:6px 12px}
+.panel{background:var(--cream);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pixel{image-rendering:pixelated}
+.r-common{color:var(--r-common)}.r-uncommon{color:var(--r-uncommon)}.r-rare{color:var(--r-rare)}.r-epic{color:var(--r-epic)}.r-legendary{color:var(--r-legendary)}.r-mythic{color:var(--r-mythic)}
+.tagr{display:inline-block;font:700 11px var(--font-head);text-transform:uppercase;letter-spacing:.6px;padding:2px 8px;border-radius:999px;color:#fff}
+.tagr.common{background:var(--r-common)}.tagr.uncommon{background:var(--r-uncommon)}.tagr.rare{background:var(--r-rare)}.tagr.epic{background:var(--r-epic)}.tagr.legendary{background:var(--r-legendary)}.tagr.mythic{background:var(--r-mythic)}
+/* site nav for the landing + docs pages */
+.nav{position:fixed;left:50%;top:0;transform:translateX(-50%);width:min(1400px,calc(100% - 32px));height:62px;background:var(--cream);border-radius:0 0 22px 22px;box-shadow:var(--shadow);display:flex;align-items:center;padding:0 18px;z-index:20}
+.nav .mark{width:46px;height:46px}
+.nav .links{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.nav .links a{font:700 16px var(--font-head);text-decoration:none;color:var(--muted);padding:8px 14px;border-radius:14px}
+.nav .links a.on{color:var(--ink);background:var(--cream2)}
+.nav .links a.on::after{content:"";display:block;width:18px;height:3px;border-radius:3px;background:var(--green);margin:3px auto 0}
+.foot{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 16px 22px;color:#fff;font:800 12px var(--font-head);letter-spacing:1.2px;text-transform:uppercase}
+.foot nav{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.foot a{text-decoration:none;border-bottom:2px solid currentColor}
+.foot small{font-size:11px;opacity:.85}
+@media (max-width:640px){.nav{height:56px}.nav .links a{font-size:14px;padding:6px 10px}}

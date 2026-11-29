@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="/img/logo.png"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Midgard Harvest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  body{background:#2b1a3f;color:var(--ink)}
+  .wrap{display:grid;grid-template-columns:250px 1fr;max-width:1180px;margin:0 auto;gap:24px;padding:90px 16px 24px}
+  .wrap>*{min-width:0}
+  aside{position:sticky;top:80px;align-self:start;background:var(--cream);border-radius:22px;box-shadow:var(--shadow);padding:12px}
+  aside a{display:block;color:var(--ink2);text-decoration:none;padding:6px 10px;border-radius:12px;font:700 14px var(--font-head)} aside a:hover{background:var(--cream2);color:var(--ink)}
+  main{background:var(--cream);border-radius:26px;box-shadow:var(--shadow);padding:28px 30px}
+  h1{font:700 40px var(--font-head);color:var(--plum2);margin:0 0 6px}
+  h2{font:700 28px var(--font-head);color:var(--plum2);margin:40px 0 8px;scroll-margin-top:84px}
+  h3{margin:20px 0 6px;font:700 19px var(--font-head);color:var(--ink)}
+  p,li{color:var(--ink);font-weight:600} main a{color:var(--blue-d)}
+  .note{background:#fff;border-left:6px solid var(--orange);border-radius:14px;padding:12px 16px;margin:12px 0;box-shadow:0 3px 0 var(--cream3)}
+  .tl{font:700 12px var(--font-head);letter-spacing:.6px;text-transform:uppercase;color:var(--green-d)}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:16px;overflow:hidden;font-size:14px;margin:10px 0;box-shadow:0 3px 0 var(--cream3)}
+  th,td{padding:9px 12px;border-bottom:2px solid var(--cream2);text-align:left;vertical-align:top} th{font:700 12px var(--font-head);letter-spacing:.6px;text-transform:uppercase;color:var(--muted);background:#fffdf7}
+  .scroll{overflow-x:auto} code{font:700 13px ui-monospace,monospace;background:var(--cream2);padding:1px 6px;border-radius:6px;word-break:break-all}
+  .foot{color:#fff}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static}main{padding:20px 16px}main table{display:block;overflow-x:auto}}
+</style></head>
+<body>
+<header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs" class="on">Docs</a><a href="/proof">Proof</a></nav><span style="flex:1"></span><a class="btn sm" href="/play">Play</a></header>
+<div class="wrap">
+<aside>
+  <a href="#about">About</a><a href="#start">Quick start</a><a href="#packs">Seed packs and crops</a><a href="#grow">Growing and selling</a>
+  <a href="#boar">Gullinbursti and Rune Stones</a><a href="#levels">Boar levels</a><a href="#midgard">Life in Midgard</a><a href="#lobby">The Lobby</a><a href="#lands">Hearthlands deeds</a><a href="#fert">Fert Decks and Fertilizer</a><a href="#cellar">Root Cellar, Silo, burns</a><a href="#rewards">Co-op Rewards</a><a href="#coop">The Mead Co-op</a><a href="#mead">$MEAD</a>
+  <a href="#risks">Fees and risks</a><a href="#admin">What the team can change</a><a href="#contracts">Official links and contracts</a><a href="#faq">FAQ</a>
+</aside>
+<main>
+<h1>Midgard Harvest docs</h1>
+<p>Everything here is the rules the game actually runs. Numbers may change; any change is announced first and logged in the patch notes.</p>
+
+<h2 id="about">About</h2>
+<p><b>The gods feast in Asgard. Someone has to grow the food.</b> Midgard Harvest is an onchain farming game on Robinhood Chain. You farm Midgard, the world of men: a round land in the middle of the world-sea, fenced against the giants, where Jörmungandr the world serpent sleeps in the water biting his own tail. Above it all grows Yggdrasil, the evergreen ash, with Asgard in its crown and the Bifröst rainbow bridge leading up to it.</p>
+<p>You grow crops, sell them, and let Gullinbursti, Freyr's golden boar, dig up Rune Stones that pay $MEAD every day. When you want company, sail across the Bifröst to Asgard, the shared Lobby, and meet the other farmers.</p>
+<div class="note">You pay for everything in ETH. You don't need $MEAD to play. Farming is a game of chance: read <a href="#risks">Fees and risks</a> before you play.</div>
+
+<h2 id="start">Quick start</h2>
+<ol><li>Open <a href="/play">/play</a>, connect a wallet and sign one free message.</li>
+<li>Buy a seed pack at Freyr's Barn.</li><li>Tap an empty soil tile on your Field and pick a seed (or plant straight from your Bag). Each pack opens with a little card flip.</li>
+<li>Come back when it's ripe, harvest, and sell at the Mead Hall ($MEAD) or the Dwarf Exchange (ETH).</li>
+<li>Get Gullinbursti before you plant if you want Rune Stones.</li></ol>
+
+<h2 id="packs">Seed packs and crops</h2>
+<p>Each pack holds one random seed. Every pack has the same odds; a crop's value is the pack price times its rarity multiple, so a seed is worth <b>99.5%</b> of its pack price on average. Bigger packs grow faster.</p>
+<p>The roll uses the drand beacon (quicknet) from a round that was not public yet when you bought, so nobody can know the result in advance and anyone can recompute it: <code>sha256(randomness + ":pack:" + id)</code>, first 52 bits, compared with the odds below.</p>
+<div class="scroll"><table id="odds"><thead><tr><th>Rarity</th><th>Odds</th><th>Value</th><th>Wood 0.005</th><th>Iron 0.01</th><th>Silver 0.05</th><th>Gold 0.1</th><th>Rune 0.25</th></tr></thead><tbody></tbody></table></div>
+
+<h2 id="grow">Growing and selling</h2>
+<p>Your plot is free: 25 slots, one crop each. Fertilizer cuts 25% of a crop's full grow time, up to 2 per crop.</p>
+<table><tr><th>Where</th><th>You get</th><th>Dues to the Mead Co-op</th></tr>
+<tr><td>Mead Hall</td><td>94% of the crop value, paid in $MEAD at a live quote</td><td>6%</td></tr>
+<tr><td>Dwarf Exchange</td><td>92% of the crop value, in ETH</td><td>8%</td></tr></table>
+<p>Before Rune Stones, farming returns a little less than it costs on average.</p>
+
+<h2 id="boar">Gullinbursti and Rune Stones</h2>
+<p>Gullinbursti costs a one-off <b>0.01 ETH</b>, paid to the Mead Co-op. Each harvest of a crop planted after he joined has a <b>1 in 10</b> chance of a Rune Stone (also rolled with drand). Harvest within 48 hours of ripening, or the stone is lost; the crop still sells.</p>
+<p>A stone's weight is the crop's value times the boar's size. Each farm day runs 14:00 to 14:00 UTC. At 14:00 UTC the day's pool is split by weight among that day's stones; <b>no stone gets more than 5%</b>, and what the cap holds back stays in the pool. Claim from the Rune Vault.</p>
+<p>The first 30 days are seeded with 10,000,000 $MEAD: about 441,000 on day 1, easing to about 226,000 on day 30. After that the pool comes from the Mead Co-op's daily buys.</p>
+
+<h2 id="levels">Boar levels</h2>
+<p>Levels are free and permanent. The wait to the next level is 16 hours × the current level. Feed Fertilizer to cut 25% of a level's wait (costs Fertilizer equal to the level, up to 3 feeds per level).</p>
+<table id="lv"><thead><tr><th>Level</th><th>Stone size</th><th>Wait to next</th></tr></thead><tbody></tbody></table>
+<p>Trainers are free. The normal trainer gives +1 for sure. The lucky trainer is a 50/50 for +2 or nothing (a miss restarts the wait); it is not offered at level 9.</p>
+
+<h2 id="midgard">Life in Midgard: weather, ravens and mead</h2>
+<p><b>Weather.</b> Every hour over Midgard has its weather: clear skies, rain, Fimbulwinter snow, or <b>Thor's storm</b> (about 1 hour in 10). It comes from a public SHA-256 hash of the hour, so the forecast is the same for everyone and nobody can change it; the Day sheet shows the next six hours. When a storm hour starts, every crop still growing in Midgard loses <b>20% of the time it has left</b>, once per storm, also for farmers who are offline. Rain and snow are only for looks.</p>
+<p><b>Huginn &amp; Muninn.</b> Odin's ravens sit on a perch at your Field. Every farm day (14:00 to 14:00 UTC) they give you three errands: plant some seeds, harvest some crops, then sell some crops or brew a barrel. Each errand gives <b>1 Idunn's Dew</b>, and finishing all three gives one more (4 a day at most).</p>
+<p><b>Idunn's Dew</b> cuts 25% of a crop's full grow time, one Dew per crop, on top of Fertilizer. Dew stays in the game: it cannot be exported, traded or fed to Gullinbursti, so it never dilutes the Fertilizer that Hearthlands decks produce.</p>
+<p><b>Mead barrels.</b> Put 1 to 3 crops from your Bag in the barrel for 4 hours. They come back as mead with <b>exactly the same value</b> and sell at the Mead Hall or the Dwarf Exchange like any crop. While brewing they cannot be sold. A full barrel of 3 leaves 1 Idunn's Dew, and the week's best brewers stand on Odin's statue. Brewing never adds ETH or $MEAD.</p>
+
+<h2 id="lobby">The Lobby: Asgard</h2>
+<p>Your Field is in Midgard. The Lobby is Asgard, the realm of the gods: a shared island where every signed-in farmer can walk around, meet others and visit the buildings. Sail there on the longship from your Field and arrive over the Bifröst, the rainbow bridge Heimdall guards.</p>
+<ul>
+<li><b>Walk</b>: tap or click anywhere, or use WASD / the arrow keys. Tap a building to walk to its door and open it.</li>
+<li><b>Asgard</b>: Valhalla (the Mead Hall, where crops sell for $MEAD) under the snowy peaks, Yggdrasil with Mímir's Well at its roots, Odin's statue (Ranks), Mjölnir on its stone (try to lift it) and Heimdall at the Bifröst.</li>
+<li><b>Buildings</b>: Freyr's Barn (seed packs and Gullinbursti), the Dwarf Exchange (sell crops for ETH), the Mead Hall (sell crops for $MEAD), the Rune Vault, the Hearthlands Office, the Notice board (today's numbers) and the Ranks statue. Every building is also one tap away in the bottom bar.</li>
+<li><b>Chat</b>: opens after your first seed pack, so bots can't flood it. Links, handles, wallet or contract addresses and invitations to other apps are blocked: the team will never DM you first. Type <code>/</code> to pick an emote.</li>
+<li><b>Mímir's Well</b>: toss a coin and get a fortune. It is free (no payment, no transaction), once every 10 minutes, and purely for fun.</li>
+<li><b>Postcard</b>: the red postbox snaps the island and frames it as a postcard you can save or copy.</li>
+<li><b>Ranks</b>: the statue lists the top farmers by all-time harvest value, this week's harvest, Rune Stones and boar level.</li>
+<li><b>Your farmer</b>: pick from 18 looks any time. Your name is shown to everyone and can change once a week.</li>
+<li><b>Gullinbursti's cousin</b>: the pig in the meadow loves pets. Tap it.</li>
+</ul>
+<div class="note">Nothing in the Lobby costs money or moves tokens. Everything you buy or claim happens through the same Barn and claim buttons as on your Field.</div>
+
+<h2 id="lands">Hearthlands deeds</h2>
+<p>3,333 deeds, each a plot of land in one of the realms. Rarity is hidden until the mint closes, then revealed for every deed at once: the owner first commits a drand round that does not exist yet, then publishes that round's randomness, which sets one offset for all deeds. Anyone can check the round on drand.</p>
+<table><tr><th>Rarity</th><th>Realm</th><th>Fertility</th><th>Deeds</th></tr>
+<tr><td class="r-common">Common</td><td>Midgard</td><td>5</td><td>1,557</td></tr><tr><td class="r-rare">Rare</td><td>Niflheim</td><td>6</td><td>888</td></tr>
+<tr><td class="r-epic">Epic</td><td>Muspelheim</td><td>7</td><td>555</td></tr><tr><td class="r-legendary">Legendary</td><td>Alfheim</td><td>8</td><td>222</td></tr><tr><td class="r-mythic">Mythic</td><td>Asgard</td><td>9</td><td>111</td></tr></table>
+<p>Mint money goes 60% to the Mead Co-op and 40% to the team, as it comes in. The realm is the look; Fertility is the power: a Mythic counts 1.8× a Common everywhere.</p>
+
+<h2 id="fert">Fert Decks and Fertilizer</h2>
+<ul><li>Stake a deed (free apart from gas), then build a Fert Deck on it for 0.01 ETH. The fee goes to the Root Cellars.</li>
+<li>A deck makes 0.5 Fertilizer a day per point of Fertility (Common 2.5, Mythic 4.5) and stores up to 3 days. Collect it into your Bag; it does not expire.</li>
+<li>Fertilizer cuts 25% of a crop's grow time (up to 2 per crop) or 25% of Gullinbursti's wait (costs Fertilizer equal to his level, 3 feeds per level).</li>
+<li>When more than 7 days of the network's output is in circulation, decks slow down: 70% at 10 days, 50% at 14 days or more.</li>
+<li>Unstaking removes the deck.</li></ul>
+<h3>Trading Fertilizer</h3>
+<p>Export Fertilizer from your Bag to your wallet as an ERC-1155 item and trade it; import it to use it again. Per wallet and 24 hours you can move half your decks' daily output (rounded down), exports and imports counted together.</p>
+
+<h2 id="cellar">Root Cellar, Silo and burns</h2>
+<ul><li><b>Root Cellar (ETH):</b> filled by the land share of pool taxes (30% of the base buy and sell taxes), Fert Deck fees and 2.25% of every deed and item sale. It is split across staked deeds by Fertility. An unstaked deed keeps what its cellar holds; it grows again when restaked.</li>
+<li><b>Silo ($MEAD):</b> filled by 5% of every Co-op Rewards claim and by the land share of taxes taken in $MEAD.</li>
+<li><b>Burn (staked deeds only):</b> pays the deed's Root Cellar in ETH plus a Windfall of Fertility × 10% of the Silo (Common 50%, Mythic 90% of the Silo at that moment), and destroys the deed for good. Fewer deeds share every future fee. A burn fails rather than pay less than the amount you were shown.</li></ul>
+
+<h2 id="rewards">Co-op Rewards</h2>
+<p>30% of every Mead Co-op buy goes to Co-op Rewards. Each seed you plant on your own plot tends one of your staked deeds for 7 days (the deed with the fewest days left, rarer first). Each day at 14:00 UTC that day's rewards are split by Fertility among deeds that were tended and staked the whole day; if nobody tended, the day rolls over. A claim pays 90%: 5% goes to the next day's rewards and 5% to the Silo. Settled rewards never expire.</p>
+
+<h2 id="coop">The Mead Co-op</h2>
+<p>The Co-op is filled by sale dues (6% Mead Hall, 8% Dwarf Exchange), Gullinbursti sales, and 60% of the base $MEAD trading taxes plus all of the heavy-selling surge. It buys $MEAD with 3% of its fund every day: <b>70%</b> to the Rune Stone pool and <b>30%</b> to Co-op rewards. Anyone can trigger a due buy and receives 0.1% of it.</p>
+
+<h2 id="mead">$MEAD</h2>
+<ul><li>100,000,000 $MEAD, minted once. <b>0% team allocation.</b></li>
+<li>80% single-sided in the official Uniswap v4 pool, 10% Rune Stone seed (30 days), 10% treasury for events.</li>
+<li>Liquidity can only be added, never removed.</li>
+<li>Taxes on trades in the official pool: buy 2%, sell 3%, hard-capped at 5%. Heavy net selling raises the sell tax up to 15%; the surge goes 100% to the Co-op.</li>
+<li>Base tax split: 60% Mead Co-op, 30% land holders (until land launches, the Co-op), 10% team.</li>
+<li>Launch tax on buys for the first 6 hours, easing from 90% to 2%; the part above 2% goes to the treasury reserved for the Co-op.</li></ul>
+<div class="note">The $MEAD address is published here and on the site when it launches. Anything else is a scam.</div>
+
+<h2 id="risks">Fees and risks</h2>
+<table><tr><th>What</th><th>Fee</th><th>Goes to</th></tr>
+<tr><td>Seed packs</td><td>0.005 to 0.25 ETH</td><td>Freyr's Barn: pays Dwarf Exchange sales, the rest to the Co-op</td></tr>
+<tr><td>Gullinbursti</td><td>0.01 ETH once</td><td>Mead Co-op</td></tr>
+<tr><td>Mead Hall sale</td><td>6%</td><td>Mead Co-op</td></tr><tr><td>Dwarf Exchange sale</td><td>8%</td><td>Mead Co-op</td></tr>
+<tr><td>$MEAD buy / sell</td><td>2% / 3% (sell up to 15% when heavy)</td><td>60% Co-op, 30% Root Cellars, 10% team</td></tr>
+<tr><td>Deed mint</td><td>set at mint</td><td>60% Co-op, 40% team</td></tr>
+<tr><td>Fert Deck</td><td>0.01 ETH once per staked deed</td><td>Root Cellars</td></tr>
+<tr><td>Deed and item royalty</td><td>5% of a sale</td><td>2.25% Root Cellars, 2.25% Co-op, 0.5% team</td></tr>
+<tr><td>Co-op Rewards claim</td><td>10%</td><td>5% next day's rewards, 5% Silo</td></tr></table>
+<ul><li><b>Chance:</b> every seed and every dig is random. Results vary; you can lose what you put in.</li>
+<li><b>Smart contracts</b> can have bugs. Contracts are open source and verified; play with what you can afford to lose.</li>
+<li><b>Prices:</b> $MEAD can go down as well as up. It is not an investment.</li>
+<li><b>Server:</b> plots, growing and Rune Stone amounts are counted by the game server and paid out with its signature; randomness comes from drand, which anyone can check.</li>
+<li><b>Who can play:</b> not available to US persons or in restricted regions.</li></ul>
+
+<h2 id="admin">What the team can change</h2>
+<p>The owner of the game contracts is a multisig. It can change prices and rates (within the hard caps), pause the shop, and replace the Co-op contract. It can also pause deed staking (unstaking always works), set the Fert Deck price up to 0.1 ETH, rotate the game server's signing key, set where royalties and metadata point, and point the pool tax shares at new Co-op, land, team or treasury addresses. It cannot mint $MEAD, cannot remove pool liquidity, cannot raise taxes above the caps, cannot pause $MEAD trading and cannot take ETH out of the Co-op or the Root Cellars. Every change is logged in the patch notes.</p>
+
+<h2 id="contracts">Official links and contracts</h2>
+<table id="addrs"><tr><th>What</th><th>Where</th></tr><tr><td>Website</td><td id="site"></td></tr><tr><td>X</td><td id="xrow">announced at launch</td></tr><tr><td>Freyr's Barn</td><td>published at launch</td></tr><tr><td>$MEAD</td><td>published at launch</td></tr><tr><td>Hearthlands Deeds</td><td>published at launch</td></tr><tr><td>Midgard Items</td><td>published at launch</td></tr></table>
+<p>The team will never DM you first. Check every address against this page before you sign anything.</p>
+
+<h2 id="faq">FAQ</h2>
+<h3>Do I need $MEAD?</h3><p>No. You pay in ETH. $MEAD is what the Mead Hall and the Rune Vault pay out.</p>
+<h3>Why did my pack say "opening"?</h3><p>It waits a few seconds for the next drand beacon, so the roll could not be known when you paid.</p>
+<h3>Can I play on my phone?</h3><p>Yes, open the site in your wallet's browser.</p>
+</main></div>
+<script type="module">
+document.getElementById("site").textContent = location.host;
+const W = await fetch("/api/world").then((r) => r.json()).catch(() => null);
+if (W?.links?.x) { const h = "@" + W.links.x.replace(/\/+$/, "").split("/").pop(); document.getElementById("xrow").innerHTML = `<a href="${W.links.x}" target="_blank" rel="noopener">${h}</a>`; }
+if (W) {
+  document.querySelector("#odds tbody").innerHTML = W.rules.rarities.map((r, i) => `<tr><td class="r-${r.id}">${r.name}</td><td>${(r.odds * 100).toFixed(1)}%</td><td>${r.mult}×</td>${W.rules.packs.map((p) => `<td>${p.crops[i]}<br><small>${+(p.price * r.mult).toFixed(4)} Ξ · ${Math.floor(p.grow[i] / 60)}h${String(p.grow[i] % 60).padStart(2, "0")}m</small></td>`).join("")}</tr>`).join("");
+  document.querySelector("#lv tbody").innerHTML = W.rules.boarSize.map((s, i) => `<tr><td>${i + 1}</td><td>${s}×</td><td>${i === 9 ? "max" : 16 * (i + 1) + "h"}</td></tr>`).join("");
+  if (W.contracts) {   // fill the official addresses once the contracts are live
+    const map = { "Freyr's Barn": W.contracts.barn, "$MEAD": W.contracts.mead, "Hearthlands Deeds": W.contracts.deed, "Midgard Items": W.contracts.items };
+    for (const td of document.querySelectorAll("#addrs td")) { const v = map[td.textContent]; if (v) td.nextElementSibling.innerHTML = `<a href="https://robinhoodchain.blockscout.com/address/${v}" target="_blank" rel="noopener">${v}</a>`; }
+  }
+}
+</script>
+</body></html>

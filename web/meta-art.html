@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><title>meta art</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&display=block" rel="stylesheet">
+<style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:20px;padding:20px} canvas{image-rendering:pixelated}</style></head>
+<body>
+<script type="module">
+import { CROPS, BOAR, draw, tile } from "/sprites.js";
+await document.fonts.load("700 34px 'Pixelify Sans'");
+// realm palettes: [sky top, sky bottom, ground, accent]
+const REALMS = [
+  ["unrevealed", "#2b1f4d", "#4a3466", "#3f3a4a", "#9b8fb0", "?"],
+  ["common", "#3a6ea8", "#a8d8f0", "#5fa83b", "#d8c7a0", "Midgard"],
+  ["rare", "#1c2f4a", "#7fa8c8", "#c8dff0", "#6fb8ff", "Niflheim"],
+  ["epic", "#3a0f0a", "#c8481c", "#5a3020", "#c19bff", "Muspelheim"],
+  ["legendary", "#2a4a2a", "#f2e6a0", "#7fd14f", "#f2c94c", "Alfheim"],
+  ["mythic", "#120c30", "#ff8ae0", "#e8c060", "#ff8ae0", "Asgard"],
+];
+for (const [id, s1, s2, ground, accent, name] of REALMS) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 512; c.id = "deed-" + id; document.body.append(c);
+  const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+  const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, s1); g.addColorStop(1, s2); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  let r = id.length * 97; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 40; i++) { x.fillStyle = "rgba(255,255,255,.7)"; x.fillRect(Math.floor(rnd() * 64) * 8, Math.floor(rnd() * 24) * 8, 4, 4); }
+  // a 4x4 plot in the realm's ground colour
+  const ox = 208, oy = 230;
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    tile(x, ox + (i - j) * 48, oy + (i + j) * 24, i === 0 || j === 0 || i === 3 || j === 3 ? "grass" : "soil", 3, i * 7 + j * 3 + 1);
+  }
+  x.globalCompositeOperation = "color"; x.fillStyle = ground; x.globalAlpha = id === "common" ? 0 : 0.55; x.fillRect(0, 230, 512, 240); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  if (id !== "unrevealed") { const crop = { common: "barley", rare: "turnip", epic: "pepper", legendary: "cabbage", mythic: "apple" }[id]; draw(x, CROPS[crop], ox + 8, oy + 10, 5); draw(x, CROPS[crop], ox + 60, oy + 36, 5); }
+  else { x.fillStyle = "#cfc6e0"; x.font = "700 120px Pixelify Sans"; x.textAlign = "center"; x.fillText("?", 256, 300); }
+  x.fillStyle = "#1b1220"; x.fillRect(0, 440, 512, 72); x.fillStyle = accent; x.font = "700 34px Pixelify Sans"; x.textAlign = "center";
+  x.fillText(id === "unrevealed" ? "HEARTHLANDS DEED" : name.toUpperCase(), 256, 488);
+  x.strokeStyle = accent; x.lineWidth = 8; x.strokeRect(4, 4, 504, 504);
+}
+// Fertilizer sack
+{
+  const c = document.createElement("canvas"); c.width = 512; c.height = 512; c.id = "item-fertilizer"; document.body.append(c);
+  const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.fillStyle = "#2a3a20"; x.fillRect(0, 0, 512, 512);
+  const SACK = ["....kkkkkk....", "...kttttttk...", "....kkkkkk....", "...kssssssk...", "..kssssssssk..", ".kssgGggGgssk.", ".ksgGlggGlgsk.", ".kssgGggGgssk.", ".ksssgGGgsssk.", ".kssssssssssk.", ".kSsssssssSsk.", ".kSSssssssSSk.", "..kSSSSSSSSk..", "...kkkkkkkk..."];
+  draw(x, SACK, 116, 90, 20);
+  x.fillStyle = "#f2c94c"; x.font = "700 40px Pixelify Sans"; x.textAlign = "center"; x.fillText("FERTILIZER", 256, 470);
+}
+</script></body></html>

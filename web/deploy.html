@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="/img/logo.png"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy · Midgard Harvest</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/theme.css">
+<style>
+  body{background:#2b1a3f}
+  .wrap{max-width:1000px;margin:0 auto;padding:92px 16px 60px}
+  h1{font:700 36px var(--font-head);color:#fff;text-shadow:0 3px 0 rgba(20,12,3,.35);margin:8px 0}
+  .wrap>p,.msg{color:#efe6ff}
+  .card,.st{background:var(--cream);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-top:14px;color:var(--ink)}
+  .st span{display:block;font:700 11px var(--font-head);letter-spacing:.8px;text-transform:uppercase;color:var(--muted)} .st b{font:700 24px var(--font-head)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font:600 13px var(--font)} td{padding:7px 6px;border-bottom:2px solid var(--cream2);word-break:break-all}
+  button{appearance:none;border:0;cursor:pointer;font:700 15px var(--font-head);color:var(--orange-ink);background:var(--orange);border-radius:999px;padding:9px 18px;box-shadow:inset 0 -4px 0 var(--orange-d);margin:8px 6px 0 0}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .card a{color:var(--blue-d)} .card .msg,.card p{color:var(--ink2)}
+  label{display:block;font:700 12px var(--font-head);letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-top:12px}
+  input{width:100%;font:700 15px var(--font);padding:9px 12px;background:#fff;color:var(--ink);border:3px solid var(--cream3);border-radius:14px}
+  ol{padding-left:22px} li{margin:6px 0;color:var(--ink2)} li.ok{color:var(--green-d)} li.run{color:var(--orange-d)} li.err{color:var(--red-d)}
+  pre{background:#fff;border:3px solid var(--cream3);border-radius:14px;padding:12px;overflow:auto;font:600 12px ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}h1{font-size:28px}}
+ .wrap{max-width:820px}</style></head>
+<body><header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/proof">Proof</a></nav><span style="flex:1"></span><a class="btn sm" href="/play">Play</a></header><div class="wrap">
+<h1>Deploy Midgard Harvest</h1>
+<p class="msg">EVERY CONTRACT IS DEPLOYED FROM YOUR WALLET. NOTHING HERE SEES A PRIVATE KEY. ABOUT 18 TRANSACTIONS ON ROBINHOOD CHAIN.</p>
+<div class="card">
+  <div class="grid">
+    <div><label>Owner (a Safe multisig is best; defaults to your wallet)</label><input id="owner" placeholder="0x…"></div>
+    <div><label>Team payout (10% of base taxes)</label><input id="team" placeholder="0x…"></div>
+    <div><label>Treasury (10M $MEAD + launch tax)</label><input id="treasury" placeholder="0x…"></div>
+    <div><label>Game server signer (from the server)</label><input id="signer" placeholder="loading…"></div>
+    <div><label>Opening fully diluted value in USD</label><input id="fdv" value="20000"></div>
+    <div><label>ETH price in USD</label><input id="ethusd" value="1660"></div>
+    <div><label>Deed mint price in ETH (mint opens later from the owner)</label><input id="deedPrice" value="0.05"></div>
+  </div>
+  <button id="go">Connect wallet and deploy</button> <span class="msg" id="who"></span>
+</div>
+<div class="card"><ol id="steps"></ol><p class="msg" id="msg"></p></div>
+<div class="card" id="outCard" hidden><p class="msg">DONE. SEND THIS BLOCK TO THE OPERATOR (IT HOLDS ONLY PUBLIC ADDRESSES):</p><pre id="out"></pre></div>
+</div>
+<script type="module">
+import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
+// ?pm=&chain= exist only for testing on a local chain; the defaults are Robinhood Chain mainnet
+const Q = new URL(location).searchParams, PM = Q.get("pm") || "0x8366a39CC670B4001A1121B8F6A443A643e40951", CHAIN = BigInt(Q.get("chain") || 4663);
+const FLAGS = (1n << 13n) | (1n << 9n) | (1n << 6n) | (1n << 2n);
+const $ = (s) => document.querySelector(s), B = await (await fetch("/build.json")).json(), W = await (await fetch("/api/world")).json();
+$("#signer").value = W.signer || "";
+const KEY = "mh-deploy", S = JSON.parse(localStorage.getItem(KEY) || "{}"), save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const STEPS = [
+  ["c2", "Deploy the CREATE2 deployer"], ["launcher", "Deploy the launcher (mints 100M $MEAD to itself)"], ["coop", "Deploy the Mead Co-op"],
+  ["hook", "Find a valid hook address and deploy MeadHook"], ["vault", "Deploy the Rune Vault"], ["barn", "Deploy Freyr's Barn"],
+  ["launch", "Open the pool: 80M locked, 10M Rune Vault, 10M treasury"], ["setPool", "Point the Co-op at the pool"],
+  ["deed", "Deploy Hearthlands Deeds"], ["staking", "Deploy Deed Staking (Root Cellars, Silo)"], ["setStaking", "Link the deeds to staking"], ["rewards", "Deploy Co-op Rewards"],
+  ["splitter", "Deploy the royalty splitter"], ["setRoyalty", "Point the deed royalty at the splitter"], ["items", "Deploy Midgard Items (tradeable Fertilizer)"],
+  ["payouts", "Connect the Co-op to the Rune Vault, Co-op Rewards and the Barn"], ["hookPayouts", "Send the land share of pool taxes to the Root Cellars"],
+];
+const draw = (cur, err) => { $("#steps").innerHTML = STEPS.map(([k, t], i) => `<li class="${S[k] ? "ok" : i === cur ? (err ? "err" : "run") : ""}">${t}${S[k] && typeof S[k] === "string" ? " · " + S[k].slice(0, 10) + "…" : ""}</li>`).join(""); };
+draw(-1);
+$("#go").onclick = async () => {
+  $("#go").disabled = true;
+  let i = -1;
+  try {
+    if (!window.ethereum) throw new Error("No wallet in this browser.");
+    const bp = new ethers.BrowserProvider(window.ethereum); await bp.send("eth_requestAccounts", []);
+    if ((await bp.getNetwork()).chainId !== CHAIN) { try { await bp.send("wallet_switchEthereumChain", [{ chainId: "0x1237" }]); } catch { await bp.send("wallet_addEthereumChain", [{ chainId: "0x1237", chainName: "Robinhood Chain", rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }]); } }
+    const signer = await (new ethers.BrowserProvider(window.ethereum)).getSigner(), me = await signer.getAddress();
+    $("#who").textContent = "connected " + me.slice(0, 8) + "…";
+    const owner = ethers.getAddress($("#owner").value.trim() || me), team = ethers.getAddress($("#team").value.trim() || owner), treasury = ethers.getAddress($("#treasury").value.trim() || owner), gameSigner = ethers.getAddress($("#signer").value.trim());
+    const meadPerEth = Number($("#ethusd").value) / (Number($("#fdv").value) / 100_000_000);
+    const startTick = Math.floor(Math.log(meadPerEth) / Math.log(1.0001) / 60) * 60, tickLower = startTick - 60 * 2000;
+    S.fromBlock ||= await signer.provider.getBlockNumber(); save();
+    const dep = async (name, args) => { const f = new ethers.ContractFactory(B[name].abi, B[name].bytecode, signer); const c = await f.deploy(...args); await c.waitForDeployment(); return await c.getAddress(); };
+    const at = (name, a) => new ethers.Contract(a, B[name].abi, signer);
+    const step = async (k, fn) => { i = STEPS.findIndex((s) => s[0] === k); if (S[k]) return; draw(i); $("#msg").textContent = "Confirm in your wallet…"; S[k] = await fn(); save(); draw(i + 1); };
+    await step("c2", () => dep("Create2Deployer", []));
+    await step("launcher", () => dep("MeadLauncher", [PM]));
+    S.mead ||= await at("MeadLauncher", S.launcher).mead(); save();
+    await step("coop", () => dep("MeadCoop", [PM, S.mead, owner]));
+    await step("hook", async () => {
+      $("#msg").textContent = "Searching for a hook address with the right permission bits…";
+      const init = B.MeadHook.bytecode + new ethers.Interface(B.MeadHook.abi).encodeDeploy([PM, S.mead, S.launcher, owner, S.coop, team, treasury]).slice(2), h = ethers.keccak256(init);
+      let salt, addr; for (let n = 0n; ; n++) { salt = ethers.zeroPadValue(ethers.toBeHex(n), 32); addr = ethers.getCreate2Address(S.c2, salt, h); if ((BigInt(addr) & 0x3fffn) === FLAGS) break; if (n % 2000n === 0n) await new Promise((r) => setTimeout(r)); }
+      $("#msg").textContent = "Confirm in your wallet…";
+      await (await at("Create2Deployer", S.c2).deploy(init, salt)).wait(); return addr;
+    });
+    await step("vault", () => dep("RuneVault", [S.mead, owner, gameSigner]));
+    const prices = W.rules.packs.map((p) => ethers.parseEther(String(p.price)));
+    await step("barn", () => dep("FreyrsBarn", [owner, gameSigner, S.coop, prices, ethers.parseEther(String(W.rules.boarPrice))]));
+    await step("launch", async () => { await (await at("MeadLauncher", S.launcher).launch(S.hook, startTick, tickLower, S.vault, treasury)).wait(); return "done"; });
+    const key = { currency0: ethers.ZeroAddress, currency1: S.mead, fee: 0, tickSpacing: 60, hooks: S.hook };
+    S.poolId = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "address", "uint24", "int24", "address"], [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks])); save();
+    const isOwner = owner.toLowerCase() === me.toLowerCase();
+    if (isOwner) await step("setPool", async () => { await (await at("MeadCoop", S.coop).setPool(key)).wait(); return "done"; });
+    await step("deed", () => dep("HearthlandsDeed", [owner, S.coop, team, owner, ethers.parseEther($("#deedPrice").value || "0.05")]));
+    await step("staking", () => dep("DeedStaking", [S.deed, S.mead, owner]));
+    if (isOwner) await step("setStaking", async () => { await (await at("HearthlandsDeed", S.deed).setStaking(S.staking)).wait(); return "done"; });
+    await step("rewards", () => dep("DeedRewards", [S.mead, S.staking, owner, gameSigner]));
+    await step("splitter", () => dep("RoyaltySplitter", [S.staking, S.coop, team]));
+    if (isOwner) await step("setRoyalty", async () => { await (await at("HearthlandsDeed", S.deed).setRoyalty(S.splitter)).wait(); return "done"; });
+    await step("items", () => dep("MidgardItems", [location.origin + "/items/{id}.json", owner, gameSigner, S.splitter]));
+    if (isOwner) {
+      await step("payouts", async () => { await (await at("MeadCoop", S.coop).setPayouts(S.vault, S.rewards, S.barn)).wait(); return "done"; });
+      await step("hookPayouts", async () => { await (await at("MeadHook", S.hook).setPayouts(S.coop, S.staking, team, treasury)).wait(); return "done"; });
+    } else $("#msg").textContent = "The owner is another address (a Safe): it must call MeadCoop.setPool(key), HearthlandsDeed.setStaking(staking), HearthlandsDeed.setRoyalty(splitter), MeadCoop.setPayouts(vault, rewards, barn) and MeadHook.setPayouts(coop, staking, team, treasury).";
+    const out = { barn: S.barn, coop: S.coop, vault: S.vault, mead: S.mead, hook: S.hook, launcher: S.launcher, deed: S.deed, staking: S.staking, rewards: S.rewards, splitter: S.splitter, items: S.items,
+      poolId: S.poolId, fromBlock: S.fromBlock, owner, team, treasury, startTick, tickLower };
+    $("#out").textContent = JSON.stringify(out, null, 2); $("#outCard").hidden = false; $("#msg").textContent = "All contracts are live.";
+  } catch (e) { draw(i, true); $("#msg").textContent = (e.code === "ACTION_REJECTED" ? "Cancelled in the wallet." : (e.shortMessage || e.message)) + " · press the button again to continue from this step."; }
+  $("#go").disabled = false;
+};
+</script></body></html>
