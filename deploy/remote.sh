@@ -19,6 +19,7 @@ set_env PORT "$PORT"; set_env HOST 127.0.0.1; set_env SECURE_COOKIE 1
 grep -q "^PRACTICE=" "$ENVF" || echo "PRACTICE=1" >> "$ENVF"   # practice (test ETH) until the contracts are deployed and data/contracts.json exists
 grep -q "^DATA_DIR=" "$ENVF" || echo "DATA_DIR=$APP/data" >> "$ENVF"
 grep -q "^X_URL=" "$ENVF" || echo "X_URL=https://x.com/midgardharvest" >> "$ENVF"   # official X account, shown on the site
+grep -q "^GITHUB_URL=" "$ENVF" || echo "GITHUB_URL=https://github.com/midgardharvest/midgard-harvest" >> "$ENVF"   # public source code
 chmod 600 "$ENVF"
 (cd "$APP" && npm ci --omit=dev --no-audit --no-fund)
 chown -R midgard:midgard "$APP"; chmod 700 "$APP/data"

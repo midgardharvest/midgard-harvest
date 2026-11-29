@@ -414,7 +414,7 @@ function render(k, extra) {
       <div class="stat"><span>Farmers</span><strong>${WORLD.farmers}</strong></div><div class="stat"><span>Growing now</span><strong>${WORLD.planted}</strong></div>
       <div class="stat"><span>Harvests</span><strong>${WORLD.harvested}</strong></div><div class="stat"><span>${WORLD.practice ? "Co-op (test ETH)" : "Sale dues to Co-op"}</span><strong>${fmt(WORLD.coopEth)} Ξ</strong></div></div>
       ${WORLD.lastDays.length ? `<div class="h3">Past days</div>` : ""}${WORLD.lastDays.map((d) => `<div class="card"><div class="t"><b>${d.day}</b><small>${d.stones} stones · paid ${fmt(d.paid, 0)} MEAD</small></div></div>`).join("")}
-      <p class="lead" style="margin-top:12px"><a href="/docs" target="_blank">How everything works</a> · <a href="/proof" target="_blank">On-chain proof</a>${WORLD.links?.x ? ` · <a href="${WORLD.links.x}" target="_blank" rel="noopener">Follow on X</a>` : ""}</p>`;
+      <p class="lead" style="margin-top:12px"><a href="/docs" target="_blank">How everything works</a> · <a href="/proof" target="_blank">On-chain proof</a>${WORLD.links?.x ? ` · <a href="${WORLD.links.x}" target="_blank" rel="noopener">Follow on X</a>` : ""}${WORLD.links?.github ? ` · <a href="${WORLD.links.github}" target="_blank" rel="noopener">Source code</a>` : ""}</p>`;
   }
   if (k === "well") {
     const next = profile?.wishNext || 0, wait = next - Date.now();

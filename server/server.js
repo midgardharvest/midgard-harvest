@@ -32,7 +32,7 @@ const midgard = attachMidgard(game, { now }); game.hooks.chore = midgard.chore; 
 const chain = PRACTICE ? null : createChain({ game, lands, dataDir: DATA });
 const SIGNER = chain?.signer || signerKey(DATA).address;   // shown on /deploy so the contracts trust this server
 console.log((PRACTICE ? "practice" : "live") + " · claim signer " + SIGNER);
-const LINKS = { x: process.env.X_URL || null };
+const LINKS = { x: process.env.X_URL || null, github: process.env.GITHUB_URL || null };
 
 // ---------- sign-in: one free signature, then a 30-day HttpOnly session ----------
 const nonces = new Map();

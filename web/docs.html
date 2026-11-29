@@ -135,7 +135,7 @@
 <tr><td>Deed and item royalty</td><td>5% of a sale</td><td>2.25% Root Cellars, 2.25% Co-op, 0.5% team</td></tr>
 <tr><td>Co-op Rewards claim</td><td>10%</td><td>5% next day's rewards, 5% Silo</td></tr></table>
 <ul><li><b>Chance:</b> every seed and every dig is random. Results vary; you can lose what you put in.</li>
-<li><b>Smart contracts</b> can have bugs. Contracts are open source and verified; play with what you can afford to lose.</li>
+<li><b>Smart contracts</b> can have bugs. Their source is public on <a href="https://github.com/midgardharvest/midgard-harvest" target="_blank" rel="noopener">GitHub</a> and will be verified on the Robinhood Chain explorer when they are deployed. They have had an internal review, not an external audit. Play with what you can afford to lose.</li>
 <li><b>Prices:</b> $MEAD can go down as well as up. It is not an investment.</li>
 <li><b>Server:</b> plots, growing and Rune Stone amounts are counted by the game server and paid out with its signature; randomness comes from drand, which anyone can check.</li>
 <li><b>Who can play:</b> not available to US persons or in restricted regions.</li></ul>
@@ -144,7 +144,7 @@
 <p>The owner of the game contracts is a multisig. It can change prices and rates (within the hard caps), pause the shop, and replace the Co-op contract. It can also pause deed staking (unstaking always works), set the Fert Deck price up to 0.1 ETH, rotate the game server's signing key, set where royalties and metadata point, and point the pool tax shares at new Co-op, land, team or treasury addresses. It cannot mint $MEAD, cannot remove pool liquidity, cannot raise taxes above the caps, cannot pause $MEAD trading and cannot take ETH out of the Co-op or the Root Cellars. Every change is logged in the patch notes.</p>
 
 <h2 id="contracts">Official links and contracts</h2>
-<table id="addrs"><tr><th>What</th><th>Where</th></tr><tr><td>Website</td><td id="site"></td></tr><tr><td>X</td><td id="xrow">announced at launch</td></tr><tr><td>Freyr's Barn</td><td>published at launch</td></tr><tr><td>$MEAD</td><td>published at launch</td></tr><tr><td>Hearthlands Deeds</td><td>published at launch</td></tr><tr><td>Midgard Items</td><td>published at launch</td></tr></table>
+<table id="addrs"><tr><th>What</th><th>Where</th></tr><tr><td>Website</td><td id="site"></td></tr><tr><td>X</td><td id="xrow">announced at launch</td></tr><tr><td>Source code</td><td id="ghrow">published at launch</td></tr><tr><td>Freyr's Barn</td><td>published at launch</td></tr><tr><td>$MEAD</td><td>published at launch</td></tr><tr><td>Hearthlands Deeds</td><td>published at launch</td></tr><tr><td>Midgard Items</td><td>published at launch</td></tr></table>
 <p>The team will never DM you first. Check every address against this page before you sign anything.</p>
 
 <h2 id="faq">FAQ</h2>
@@ -155,6 +155,7 @@
 <script type="module">
 document.getElementById("site").textContent = location.host;
 const W = await fetch("/api/world").then((r) => r.json()).catch(() => null);
+if (W?.links?.github) document.getElementById("ghrow").innerHTML = `<a href="${W.links.github}" target="_blank" rel="noopener">${W.links.github.replace(/^https:\/\//, "")}</a>`;
 if (W?.links?.x) { const h = "@" + W.links.x.replace(/\/+$/, "").split("/").pop(); document.getElementById("xrow").innerHTML = `<a href="${W.links.x}" target="_blank" rel="noopener">${h}</a>`; }
 if (W) {
   document.querySelector("#odds tbody").innerHTML = W.rules.rarities.map((r, i) => `<tr><td class="r-${r.id}">${r.name}</td><td>${(r.odds * 100).toFixed(1)}%</td><td>${r.mult}×</td>${W.rules.packs.map((p) => `<td>${p.crops[i]}<br><small>${+(p.price * r.mult).toFixed(4)} Ξ · ${Math.floor(p.grow[i] / 60)}h${String(p.grow[i] % 60).padStart(2, "0")}m</small></td>`).join("")}</tr>`).join("");

@@ -69,7 +69,7 @@
   </div>
   <div class="live" id="live"><div class="head"><span class="dot"></span><span id="liveHead">Live from Midgard</span></div><ul id="feed"><li>Waiting for the first harvest of the day…</li></ul></div>
 </section>
-<footer class="foot"><nav><a href="/docs">Docs</a><a href="/docs#risks">Risks</a><a href="/proof">Proof</a><a href="#" id="xlink" hidden>X</a><a href="/docs#contracts">Official links</a></nav><small>© 2026 Midgard Harvest · pixel art: Ninja Adventure (CC0) + our own</small></footer>
+<footer class="foot"><nav><a href="/docs">Docs</a><a href="/docs#risks">Risks</a><a href="/proof">Proof</a><a href="#" id="xlink" hidden>X</a><a href="#" id="ghlink" hidden>GitHub</a><a href="/docs#contracts">Official links</a></nav><small>© 2026 Midgard Harvest · pixel art: Ninja Adventure (CC0) + our own</small></footer>
 <script type="module">
 import { loadAssets, lobbyMap, renderStatic } from "/world.js";
 import { seedBag, crop, icon } from "/art.js";
@@ -86,6 +86,7 @@ feed(); setInterval(feed, 20000);
 // live numbers
 fetch("/api/world").then((r) => r.json()).then((W) => {
   if (W.links?.x) { const a = document.getElementById("xlink"); a.href = W.links.x; a.hidden = false; }
+  if (W.links?.github) { const a = document.getElementById("ghlink"); a.href = W.links.github; a.hidden = false; }
   const s = document.getElementById("stats"); const n = (v, one, many) => `<b>${v}</b> ${v === 1 ? one : many}`; s.innerHTML = `<div>${n(W.farmers, "farmer", "farmers")}</div><div>${n(W.planted, "crop growing", "crops growing")}</div><div>${n(W.harvested, "harvest", "harvests")}</div>${W.practice ? `<div>Practice mode · test ETH</div>` : ""}`; s.hidden = false;
 }).catch(() => {});
 // stars
