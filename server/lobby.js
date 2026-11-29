@@ -27,9 +27,11 @@ const FORTUNES = [
 const RARE = ["Rare fortune! The well sparkled all the way to Asgard.", "Rare fortune! Mímir himself winked at you.",
   "Rare fortune! A perfect toss. Even the pig stopped to watch."];
 
-export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
+import { HATS, PETS, GREETINGS, lookAllowed } from "../game/looks.js";
+export function attachLobby(server, { db, who, hasPlayed, onJoin = null, sagasOf = () => new Set() }) {
   db.exec(`CREATE TABLE IF NOT EXISTS profiles (wallet TEXT PRIMARY KEY, name TEXT NOT NULL, avatar INTEGER NOT NULL DEFAULT 0,
     name_at INTEGER NOT NULL DEFAULT 0, wish_at INTEGER NOT NULL DEFAULT 0, wishes INTEGER NOT NULL DEFAULT 0)`);
+  for (const col of ["hat INTEGER NOT NULL DEFAULT 0", "pet INTEGER NOT NULL DEFAULT 0"]) { try { db.exec("ALTER TABLE profiles ADD COLUMN " + col); } catch {} }
   const get = (w) => db.prepare("SELECT * FROM profiles WHERE wallet = ?").get(w);
   function profile(w) {
     let p = get(w);
@@ -41,7 +43,7 @@ export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
   const byWallet = new Map();
   const newRoom = () => { const r = { id: rooms.length + 1, players: new Map(), chat: [], pig: { x: 33, y: 10, tx: 33, ty: 10, hearts: 0 } }; rooms.push(r); return r; };
   const roomFor = () => rooms.find((r) => r.players.size < ROOM_CAP) || newRoom();
-  const pub = (p) => ({ id: p.id, name: p.name, avatar: p.avatar, x: p.x, y: p.y, dir: p.dir, farmer: p.canChat });
+  const pub = (p) => ({ id: p.id, name: p.name, avatar: p.avatar, hat: p.hat, pet: p.pet, x: p.x, y: p.y, dir: p.dir, farmer: p.canChat });
   const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const cast = (room, o, except) => { const s = JSON.stringify(o); for (const p of room.players.values()) if (p !== except && p.ws.readyState === 1) p.ws.send(s); };
 
@@ -63,7 +65,7 @@ export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
     if (old) { send(old.ws, { t: "kicked", why: "You're in the Lobby on another screen." }); leave(old); old.ws.close(4000, "other screen"); }
     if (!ghost) { try { onJoin?.(w); } catch {} }   // e.g. the Bifröst Walker saga
     const pr = profile(w), room = roomFor();
-    const p = { id: crypto.randomBytes(4).toString("hex"), wallet: w, ws, room, name: pr.name, avatar: pr.avatar, x: SPAWN.x + (Math.random() - 0.5) * 3, y: SPAWN.y,
+    const p = { id: crypto.randomBytes(4).toString("hex"), wallet: w, ws, room, name: pr.name, avatar: pr.avatar, hat: pr.hat || 0, pet: pr.pet || 0, x: SPAWN.x + (Math.random() - 0.5) * 3, y: SPAWN.y,
       dir: 1, canChat: hasPlayed(w), last: Date.now(), moveAt: 0, chats: [], lastText: "", ghost };
     room.players.set(p.id, p); byWallet.set(w, p); ws.alive = true; ws.on("pong", () => (ws.alive = true));
     send(ws, { t: "welcome", you: pub(p), room: room.id, players: [...room.players.values()].filter((x) => x !== p && !x.ghost).map(pub), online: byWallet.size, chat: room.chat.slice(-30), pig: room.pig,
@@ -116,6 +118,15 @@ export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
       send(target.ws, { t: "dm", fromId: target.ghost ? null : p.id, from: p.name, text: clean, at: t });
       return send(p.ws, { t: "dm-sent", to: target.name, text: clean, at: t });
     }
+    if (m.t === "greet") {
+      const g = GREETINGS[m.kind], o = p.room.players.get(String(m.to));
+      if (!g || !o || o === p || o.ghost) return;
+      if (t - (p.greetAt || 0) < 1200) return;
+      const pair = `${p.id}>${o.id}:${m.kind}`; p.pairs ||= new Map(); if (t - (p.pairs.get(pair) || 0) < 4000) return;
+      if (g.near && Math.hypot(o.x - p.x, o.y - p.y) > g.near) return send(p.ws, { t: "notice", text: `Walk next to ${o.name} to ${m.kind === "highfive" ? "high-five" : m.kind}.` });
+      p.greetAt = t; p.pairs.set(pair, t); if (p.pairs.size > 50) p.pairs.clear();
+      return cast(p.room, { t: "greet", from: p.id, fromName: p.name, to: o.id, toName: o.name, kind: m.kind });
+    }
     if (m.t === "emote") { const e = Math.floor(Number(m.e)); if (e >= 1 && e <= 20 && t - (p.emoteAt || 0) > 800) { p.emoteAt = t; cast(p.room, { t: "emote", id: p.id, e }); } return; }
     if (m.t === "pet") {
       const pig = p.room.pig; if (Math.hypot(pig.x - p.x, pig.y - p.y) > 2.5 || t - (p.petAt || 0) < 1500) return;
@@ -137,7 +148,7 @@ export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
       return cast(p.room, { t: "profile", id: p.id, name: p.name, avatar: p.avatar });
     }
   }
-  const pubProfile = (pr) => ({ name: pr.name, avatar: pr.avatar, nameNext: pr.name_at ? pr.name_at + NAME_EVERY : 0, wishNext: pr.wish_at + WISH_EVERY });
+  const pubProfile = (pr) => ({ name: pr.name, avatar: pr.avatar, hat: pr.hat || 0, pet: pr.pet || 0, nameNext: pr.name_at ? pr.name_at + NAME_EVERY : 0, wishNext: pr.wish_at + WISH_EVERY });
   function setProfile(w, m) {
     const pr = profile(w), t = Date.now();
     if (m.avatar != null) { const av = Math.floor(Number(m.avatar)); if (!(av >= 0 && av < AVATARS)) return { error: "Pick one of the farmers." }; db.prepare("UPDATE profiles SET avatar = ? WHERE wallet = ?").run(av, w); }
@@ -150,8 +161,15 @@ export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
       if (db.prepare("SELECT 1 FROM profiles WHERE lower(name) = lower(?) AND wallet != ?").get(name, w)) return { error: "Another farmer has that name." };
       db.prepare("UPDATE profiles SET name = ?, name_at = ? WHERE wallet = ?").run(name, t, w);
     }
+    for (const [key, list, label] of [["hat", HATS, "headgear"], ["pet", PETS, "companion"]]) {
+      if (m[key] == null) continue;
+      const id = Math.floor(Number(m[key])), it = list.find((x) => x.id === id);
+      if (!it) return { error: `Pick one of the ${label}.` };
+      if (!lookAllowed(list, id, sagasOf(w))) return { error: `${it.name} unlocks with a Saga.` };
+      db.prepare(`UPDATE profiles SET ${key} = ? WHERE wallet = ?`).run(id, w);
+    }
     const out = pubProfile(profile(w)); const live = byWallet.get(w);
-    if (live && (live.name !== out.name || live.avatar !== out.avatar)) { live.name = out.name; live.avatar = out.avatar; cast(live.room, { t: "profile", id: live.id, name: out.name, avatar: out.avatar }); }
+    if (live && (live.name !== out.name || live.avatar !== out.avatar || live.hat !== out.hat || live.pet !== out.pet)) { Object.assign(live, { name: out.name, avatar: out.avatar, hat: out.hat, pet: out.pet }); cast(live.room, { t: "profile", id: live.id, name: out.name, avatar: out.avatar, hat: out.hat, pet: out.pet }); }
     return out;
   }
 
@@ -169,5 +187,5 @@ export function attachLobby(server, { db, who, hasPlayed, onJoin = null }) {
 
   // news for everyone in Asgard (rare finds), shown as a system line in the chat
   const announce = (text) => { for (const r of rooms) if (r.players.size) say(r, { id: "news", name: "Midgard", text, at: Date.now(), system: true }); };
-  return { announce, getProfile: (w) => pubProfile(profile(w)), setProfile, online: () => byWallet.size, names: (wallets) => Object.fromEntries(wallets.map((w) => [w, get(w)?.name || "Farmer " + w.slice(-4).toUpperCase()])) };
+  return { walletOf: (id) => { for (const r of rooms) for (const p of r.players.values()) if (p.id === String(id) && !p.ghost) return p.wallet; return null; }, announce, getProfile: (w) => pubProfile(profile(w)), setProfile, online: () => byWallet.size, names: (wallets) => Object.fromEntries(wallets.map((w) => [w, get(w)?.name || "Farmer " + w.slice(-4).toUpperCase()])) };
 }

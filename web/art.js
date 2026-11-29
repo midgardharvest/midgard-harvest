@@ -332,3 +332,63 @@ export function canopyCluster(variant = 0) {
 }
 export function leaf(variant = 0) { return memo("leaf" + variant, () => { const P = painter(7, 5); const c = ["#4f9e52", "#8fd08a", "#c9a83e"][variant % 3]; P.disc(3, 2, 3, 1.6, c); P.px(0, 2, "#6f685c"); return P.finish(); }); }
 export function marker() { return memo("marker", () => { const P = painter(9, 6); P.disc(4, 3, 4, 2.4, "#fff8ec"); P.disc(4, 3, 2.4, 1.2, "#ffb547"); return P.finish(false); }); }
+
+// ---------- looks: headgear (18 x 10, drawn 1 px left and 6 px above a 16 x 16 farmer) ----------
+const IRON = ["#a7adbd", "#e1e5ee", "#6c7282"], GOLD = ["#f2c94c", "#fff1a8", "#b8861c"];
+function dome(P, c) { for (let y = 3; y <= 9; y++) { const w = Math.round(Math.sqrt(Math.max(0, 1 - ((y - 9) / 6.4) ** 2)) * 6.6); P.rect(9 - w, y, w * 2, 1, y < 5 ? c[1] : c[0]); } P.rect(3, 8, 12, 2, c[2]); P.px(6, 5, c[1]); P.px(7, 4, c[1]); }
+export function hat(id) {
+  if (!id) return null;
+  return memo("hat" + id, () => {
+    const P = painter(18, 10);
+    if (id === 1) { dome(P, IRON); P.rect(8, 4, 2, 6, "#8a8f9e"); for (const x of [4, 9, 14]) P.px(x, 9, "#e1e5ee"); }                                   // iron helm with a nose ridge
+    if (id === 2) { dome(P, ["#8a5a32", "#a8743f", "#6b4428"]); for (let x = 3; x < 15; x++) P.px(x, 9 - (x % 2), x % 3 ? "#f1e3c8" : "#fff8ec"); P.px(5, 4, "#b8864f"); P.px(11, 5, "#b8864f"); }   // fur hood
+    if (id === 3) { P.rect(3, 8, 12, 2, "#4f9e52"); for (const [x, c] of [[3, "#ff9de0"], [6, "#ffd23f"], [9, "#fff8ec"], [12, "#ff6fa8"], [15, "#ffd23f"]]) { P.disc(x, 7.5, 1.4, 1.2, c); P.px(x, 7, "#e5482f"); } P.px(8, 6, "#5fbf4a"); }   // flower crown
+    if (id === 4) { dome(P, IRON); for (const [a, b, d] of [[3, 2, -1], [14, 15, 1]]) { P.line(a, 7, b, 3, "#f1e3c8"); P.line(a + d, 7, b + d, 3, "#d9c7a4"); P.line(b, 3, b, 0, "#f1e3c8"); P.line(b + d, 3, b + d, 1, "#d9c7a4"); P.px(b, 0, "#fff8ec"); } }   // horned helm
+    if (id === 5) { P.rect(3, 8, 12, 2, GOLD[0]); P.rect(3, 8, 12, 1, GOLD[1]); for (const x of [4, 8, 13]) P.rect(x, 6, 1, 2, GOLD[0]); P.disc(8.5, 7, 1.4, 1.2, "#56d6d0"); P.px(8, 6, "#d8fff8"); }   // golden circlet with a gem
+    if (id === 6) { dome(P, IRON); for (const [x, d] of [[2, -1], [15, 1]]) { P.line(x, 7, x + d * 2, 2, "#fff8ec"); P.line(x, 8, x + d * 2, 4, "#e1e5ee"); P.line(x - d, 8, x + d, 5, "#fff8ec"); } P.rect(5, 8, 8, 1, GOLD[0]); }   // Valkyrie helm with wings
+    return P.finish();
+  });
+}
+// ---------- looks: companions (14 x 12, 2 frames, facing right) ----------
+export function pet(id, frame = 0) {
+  if (!id) return null;
+  return memo("pet" + id + ":" + frame, () => {
+    const P = painter(14, 12), f = frame % 2, leg = (y, x, c) => { P.rect(x, y, 1, 2 - (f ? 1 : 0), c); P.rect(x + 3, y, 1, 1 + f, c); };
+    if (id === 1) {   // Freyja's cat, grey tabby
+      const c = ["#e8954a", "#ffc27a", "#b8642a"]; P.disc(6, 8, 4, 2.4, c[0], [c[1], c[2]]); leg(10, 3, c[2]); leg(10, 5, c[2]);
+      P.disc(10.5, 5.5, 2.6, 2.3, c[0], [c[1], c[2]]); P.px(9, 3, c[0]); P.px(9, 2, c[2]); P.px(12, 3, c[0]); P.px(12, 2, c[2]); P.px(11, 5, "#3fbf5a"); P.px(13, 6, "#ff9de0");
+      P.line(2, 7, 0, 4 - f, c[0]); P.px(4, 7, c[2]); P.px(6, 7, c[2]);
+    }
+    if (id === 2) {   // Ratatoskr, a red squirrel with a big curled tail
+      const c = ["#c96a2c", "#f0a060", "#8a4418"]; P.disc(3, 5, 2.8, 4, c[0], [c[1], c[2]]); P.disc(3.5, 3, 1.6, 1.6, c[1]); P.disc(7.5, 8, 2.6, 2.2, c[0], [c[1], c[2]]);
+      P.disc(10, 5.5 - f * 0.5, 2.2, 2, c[0], [c[1], c[2]]); P.px(10, 3 - f, c[2]); P.px(11, 5 - f, "#2c1d2e"); P.px(12, 6 - f, "#f0a060"); leg(10, 6, c[2]);
+    }
+    if (id === 3) {   // Odin's raven, flapping
+      const k = "#221c30", k2 = "#3c3454"; P.disc(6, 7, 3.4, 2.2, k, [k2, "#141020"]); P.disc(10, 5.5, 2, 1.8, k); P.px(10, 5, "#f2c94c"); P.px(12, 6, "#c99a2e"); P.px(13, 6, "#8a6a1c"); P.line(2, 7, 0, 8, k);
+      if (f) { P.line(4, 6, 2, 1, k); P.line(7, 6, 7, 1, k2); } else { P.line(4, 8, 1, 10, k); P.line(7, 8, 8, 11, k2); }
+    }
+    if (id === 4) {   // Fenrir pup, grey wolf
+      const c = ["#7d8496", "#b8bdc9", "#4f5566"]; P.disc(6, 8, 4, 2.4, c[0], [c[1], c[2]]); leg(10, 3, c[2]); leg(10, 6, c[2]);
+      P.disc(10.5, 6, 2.6, 2.2, c[0], [c[1], c[2]]); P.rect(12, 6, 2, 2, c[1]); P.px(13, 6, "#2c1d2e"); P.line(9, 4, 9, 2, c[0]); P.line(11, 4, 11, 2, c[0]); P.px(10, 5, "#f2c94c");
+      P.line(2, 7, 0, 5 + f, c[0]); P.px(0, 5 + f, c[1]);
+    }
+    if (id === 5) {   // Níðhöggr hatchling, a little green dragon
+      const c = ["#4f9e52", "#8fd08a", "#2f6b35"]; P.disc(6, 8, 3.6, 2.4, c[0], [c[1], c[2]]); P.rect(5, 9, 3, 1, "#e9d39a"); leg(10, 4, c[2]); leg(10, 6, c[2]);
+      P.disc(10.5, 5.5, 2.4, 2.1, c[0], [c[1], c[2]]); P.px(11, 5, "#ffe14d"); P.px(13, 6, c[2]); P.px(9, 3, "#e9d39a"); P.px(11, 3, "#e9d39a");
+      P.line(5, 6, 3, 2 + f, "#7a5cff"); P.line(6, 6, 6, 2 + f, "#a48cff"); P.line(2, 8, 0, 9 - f, c[0]);
+    }
+    return P.finish();
+  });
+}
+// ---------- greeting icons for farmer-to-farmer interactions (12 x 12) ----------
+export function greetIcon(kind) {
+  return memo("greet" + kind, () => {
+    const P = painter(12, 12), skin = "#f6c49a", skin2 = "#d9925e";
+    const palm = (ox) => { P.rect(ox + 1, 5, 5, 5, skin); for (let i = 0; i < 4; i++) P.rect(ox + 1 + i, 1 + (i === 0 || i === 3 ? 1 : 0), 1, 4, skin); P.line(ox, 6, ox - 1, 4, skin); P.rect(ox + 1, 9, 5, 1, skin2); };
+    if (kind === "wave") { palm(4); P.line(1, 2, 0, 4, "#ffffff"); P.line(1, 7, 0, 9, "#ffffff"); P.line(11, 3, 11, 6, "#ffffff"); }
+    if (kind === "cheer") { const g = "#ffd23f"; P.line(6, 0, 6, 11, g); P.line(0, 6, 11, 6, g); P.line(2, 2, 10, 10, "#ffb547"); P.line(10, 2, 2, 10, "#ffb547"); P.disc(6, 6, 2.2, 2.2, "#fff6b0"); }
+    if (kind === "heart") { P.disc(3.5, 4, 2.6, 2.6, "#ff5f7e"); P.disc(8.5, 4, 2.6, 2.6, "#ff5f7e"); for (let y = 5; y < 11; y++) P.rect(1 + (y - 5), y, 10 - 2 * (y - 5), 1, "#ff5f7e"); P.px(3, 3, "#ffd0da"); }
+    if (kind === "highfive") { palm(0); palm(6); P.px(5, 1, "#ffffff"); P.px(5, 3, "#ffd23f"); }
+    return P.finish();
+  });
+}

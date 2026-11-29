@@ -2,17 +2,18 @@
 // drawn at 16 px per tile and scaled by a whole number so pixels stay crisp.
 // Terrain (coast, cliffs, foam, paths, docks, soil) is drawn here; buildings, trees and characters come from the
 // CC0 "Ninja Adventure" pack (web/assets/CREDITS.txt); crops, packs and icons come from art.js.
-import { crop, stage, postbox, board, marker, heart, sparkle, coin, valhalla, yggdrasil, odinStatue, drakkar, brazier, mjolnir, raven, serpentCoil, serpentSegment, serpentFin, serpentHead, canopyCluster, leaf, perch, ravenSit, kegs } from "/art.js";
+import { crop, stage, postbox, board, marker, heart, sparkle, coin, valhalla, yggdrasil, odinStatue, drakkar, brazier, mjolnir, raven, serpentCoil, serpentSegment, serpentFin, serpentHead, canopyCluster, leaf, perch, ravenSit, kegs, hat, pet, greetIcon } from "/art.js";
 
 export const T = 16;
 const IMG = {};
 const SRC = { nature: "/assets/TilesetNature.png", house: "/assets/TilesetHouse.png", elem: "/assets/TilesetElement.png", pig: "/assets/pig.png",
   shadow: "/assets/shadow.png", heimdall: "/assets/chars/heimdall.png" };
 export const AVATARS = 18;
-export async function loadAssets() {
+/** Loads the tilesets; the farmers and emotes too unless { scenery: true } (the landing page only paints the map). */
+export async function loadAssets({ scenery = false } = {}) {
   const load = (k, src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok((IMG[k] = i)); i.onerror = () => ok(null); i.src = src; });
-  await Promise.all([...Object.entries(SRC).map(([k, s]) => load(k, s)), ...Array.from({ length: AVATARS }, (_, i) => load("c" + i, `/assets/chars/${i}.png`)),
-    ...Array.from({ length: 20 }, (_, i) => load("e" + (i + 1), `/assets/emote/${i + 1}.png`))]);
+  await Promise.all([...Object.entries(SRC).map(([k, s]) => load(k, s)), ...(scenery ? [] : [...Array.from({ length: AVATARS }, (_, i) => load("c" + i, `/assets/chars/${i}.png`)),
+    ...Array.from({ length: 20 }, (_, i) => load("e" + (i + 1), `/assets/emote/${i + 1}.png`))])]);
   return IMG;
 }
 export const img = (k) => IMG[k];
@@ -254,7 +255,7 @@ export function createScene(cv, map, opts = {}) {
   const X = cv.getContext("2d");
   const terrain = paintTerrain(map);
   const S0 = { cam: [map.spawn[0] * T, map.spawn[1] * T], Z: 3, base: 3, bias: opts.zoom || 0, hover: null, marker: null, fx: [], t0: performance.now() };
-  const me = { x: map.spawn[0], y: map.spawn[1], dir: 0, avatar: opts.avatar ?? 0, name: opts.name || "", path: null, moving: false, onArrive: null, bubble: null, emote: null };
+  const me = { x: map.spawn[0], y: map.spawn[1], dir: 0, avatar: opts.avatar ?? 0, hat: opts.hat || 0, pet: opts.pet || 0, name: opts.name || "", path: null, moving: false, onArrive: null, bubble: null, emote: null };
   const others = new Map();
   const pig = map.meadow ? { x: map.meadow[0] + 4, y: map.meadow[1] + 2, tx: null, ty: null, dir: 0, hearts: [] } : null;
   const PA = map.pigArea || [5, 7.5, 3, 3.5], homePig = opts.homePig ? { x: PA[0] + 1.5, y: PA[1] + 2, tx: PA[0] + 1.5, ty: PA[1] + 2, wait: 0, gold: true } : null;
@@ -350,6 +351,14 @@ export function createScene(cv, map, opts = {}) {
     for (const o of others.values()) { const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy); o.moving = d > 0.02; if (d > 6) { o.x = o.tx; o.y = o.ty; } else if (o.moving) { const k = Math.min(1, (5 * dt) / d); o.x += dx * k; o.y += dy * k; } }
     if (pig && pig.tx != null) { const dx = pig.tx - pig.x, dy = pig.ty - pig.y, d = Math.hypot(dx, dy); pig.moving = d > 0.05; if (pig.moving) { const k = Math.min(1, (1.2 * dt) / d); pig.x += dx * k; pig.y += dy * k; pig.dir = dx < 0 ? 2 : 3; } }
     if (homePig) { const dx = homePig.tx - homePig.x, dy = homePig.ty - homePig.y, d = Math.hypot(dx, dy); homePig.moving = d > 0.05; if (homePig.moving) { const k = Math.min(1, (1 * dt) / d); homePig.x += dx * k; homePig.y += dy * k; homePig.dir = dx < 0 ? 2 : 3; } else if ((homePig.wait -= dt) < 0) { homePig.wait = 2 + Math.random() * 4; homePig.tx = PA[0] + Math.random() * PA[2]; homePig.ty = PA[1] + Math.random() * PA[3]; } }
+    for (const c of [me, ...others.values()]) {
+      if (!c.pet) continue;
+      const off = [[0.85, -0.15], [0.85, 0.55], [0.95, 0.2], [-0.95, 0.2]][c.dir] || [0.9, 0.2];
+      if (c.petX == null || Math.hypot(c.petX - c.x, c.petY - c.y) > 6) { c.petX = c.x + off[0]; c.petY = c.y + off[1]; }
+      const tx = c.x + off[0], ty = c.y + off[1], k = Math.min(1, dt * 3.2), vx = (tx - c.petX) * k;
+      c.petMoving = Math.hypot(tx - c.petX, ty - c.petY) > 0.08; if (Math.abs(vx) > 0.002) c.petFace = vx < 0 ? -1 : 1;
+      c.petX += vx; c.petY += (ty - c.petY) * k;
+    }
     S0.fx = S0.fx.filter((f) => now - f.t < f.life);
   }
 
@@ -359,6 +368,7 @@ export function createScene(cv, map, opts = {}) {
     const im = IMG["c" + (c.avatar % AVATARS)], px = Math.round(c.x * T - 8 - ox), py = Math.round(c.y * T - 14 - oy);
     if (IMG.shadow) X.drawImage(IMG.shadow, px, py + 3);
     const fr = c.moving ? Math.floor(t / 140) % 4 : 0; if (im) X.drawImage(im, c.dir * 16, fr * 16, 16, 16, px, py, 16, 16);
+    const h = hat(c.hat); if (h) X.drawImage(h, px - 1, py - 6 + (c.moving && fr % 2 ? 1 : 0));
   }
   function drawNpc(p, ox, oy, t) {
     const im = IMG[p.k], px = Math.round(p.x * T - ox), py = Math.round(p.y * T - oy + (Math.floor(t / 600) % 2)); if (IMG.shadow) X.drawImage(IMG.shadow, px, Math.round(p.y * T - oy) + 3);
@@ -395,6 +405,12 @@ export function createScene(cv, map, opts = {}) {
     }
     X.globalAlpha = 1;
     for (const l of leaves) { l.y += l.s * 0.0016; if (l.y > 1.05) { l.y = -0.05; l.x = Math.random(); } const lx = (l.x + Math.sin(t / 1300 + l.k) * 0.02) * cv.width, ly = l.y * cv.height, im = leaf(l.k); X.drawImage(im, Math.round(lx), Math.round(ly), im.width * Z, im.height * Z); }
+  }
+  function drawPet(c, ox, oy, t) {
+    const fly = c.pet === 3, im = pet(c.pet, c.petMoving || fly ? Math.floor(t / (fly ? 160 : 200)) % 2 : 0); if (!im) return;
+    const px = Math.round(c.petX * T - 7 - ox), py = Math.round(c.petY * T - 11 - oy - (fly ? 12 + Math.sin(t / 300) * 2 : 0));
+    if (IMG.shadow && !fly) X.drawImage(IMG.shadow, px - 1, py + 3, 14, 10);
+    if ((c.petFace || 1) < 0) { X.save(); X.translate(px + 14, py); X.scale(-1, 1); X.drawImage(im, 0, 0); X.restore(); } else X.drawImage(im, px, py);
   }
   function drawPig(p, ox, oy, t, gold) {
     const im = IMG.pig, px = Math.round(p.x * T - 8 - ox), py = Math.round(p.y * T - 13 - oy); if (!im) return;
@@ -459,7 +475,8 @@ export function createScene(cv, map, opts = {}) {
     for (const p of map.props) { const h = dims(p)[1]; items.push([p.y + h - (p.soft ? 0.9 : 0.2), () => (p.npc ? drawNpc(p, v.ox, v.oy, t) : sprite(p.k, p.x * T - v.ox, p.y * T - v.oy))]); }
     if (pig) items.push([pig.y, () => drawPig(pig, v.ox, v.oy, t)]);
     if (homePig) items.push([homePig.y, () => drawPig(homePig, v.ox, v.oy, t, true)]);
-    for (const o of others.values()) items.push([o.y, () => drawChar(o, v.ox, v.oy, t)]);
+    for (const o of others.values()) { items.push([o.y, () => drawChar(o, v.ox, v.oy, t)]); if (o.pet && o.petX != null) items.push([o.petY, () => drawPet(o, v.ox, v.oy, t)]); }
+    if (!opts.noMe && me.pet && me.petX != null) items.push([me.petY, () => drawPet(me, v.ox, v.oy, t)]);
     if (!opts.noMe) items.push([me.y, () => drawChar(me, v.ox, v.oy, t)]);
     items.sort((a, b) => a[0] - b[0]).forEach((i) => i[1]());
     for (const p of map.props) if (p.k === "perch") for (let r = 0; r < 2; r++) {   // Huginn and Muninn: sit, look round, now and then a flap
@@ -506,6 +523,12 @@ export function createScene(cv, map, opts = {}) {
     for (const c of people) {
       if (opts.showNames !== false || c === me) tag(sx(c.x), sy(c.y) - 19 * Z, c.name, c === me ? "#ffb547" : "rgba(255,248,236,.92)", "#3b2a4a", 11 * D);
       if (c.bubble && now - c.bubble.t < 6000) bubble(sx(c.x), sy(c.y) - 19 * Z - 18 * D, c.bubble.text, D);
+      if (c.greet && now - c.greet.t < 2400) {
+        const a = Math.min(1, (now - c.greet.t) / 180), im = greetIcon(c.greet.kind), s2 = Z * (0.7 + 0.3 * a), up = (c.bubble && now - c.bubble.t < 6000) ? 18 * D + 30 * Z : 0;
+        const bx = sx(c.x), by = sy(c.y) - 19 * Z - 24 * Z * a - up, r = 9 * s2;
+        X.fillStyle = "#fff8ec"; X.beginPath(); X.arc(bx, by, r, 0, Math.PI * 2); X.fill(); X.strokeStyle = "#3b2a4a"; X.lineWidth = Math.max(1, Z * 0.6); X.stroke();
+        X.imageSmoothingEnabled = false; X.drawImage(im, bx - 6 * s2, by - 6 * s2, 12 * s2, 12 * s2);
+      }
       if (c.emote && now - c.emote.t < 2200 && IMG["e" + c.emote.e]) { X.imageSmoothingEnabled = false; const im = IMG["e" + c.emote.e], s = 2 * Z / 2 * 1.5; const up = c.bubble && now - c.bubble.t < 6000; X.drawImage(im, sx(c.x) + (up ? 10 * Z : -im.width * s / 2), sy(c.y) - (up ? 12 : 19) * Z - (im.height + 8) * s, im.width * s, im.height * s); }
     }
     if (map.plots && field) for (const s of field.plot) {
@@ -538,6 +561,7 @@ export function createScene(cv, map, opts = {}) {
     removeOther(id) { others.delete(id); },
     clearOthers() { others.clear(); },
     say(id, text) { const c = id === "me" ? me : others.get(id); if (c) c.bubble = { text, t: performance.now() }; },
+    greet(id, kind) { const c = id === "me" ? me : others.get(id); if (c) c.greet = { kind, t: performance.now() }; },
     emote(id, e) { const c = id === "me" ? me : others.get(id); if (c) c.emote = { e, t: performance.now() }; },
     pigTo(x, y) { if (pig) { pig.tx = x; pig.ty = y; } },
     hearts(n = 3) { const at = pig || homePig; if (!at) return; for (let i = 0; i < n; i++) S0.fx.push({ kind: "heart", x: at.x + (Math.random() - 0.5), y: at.y, t: performance.now() + i * 150, life: 1300 }); },

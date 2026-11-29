@@ -102,6 +102,13 @@
   .wxrow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.wxrow div{flex:none;min-width:62px;text-align:center;background:var(--cream2);border-radius:14px;padding:6px 4px;font-size:12px}.wxrow div b{display:block;font-size:20px}.wxrow div.storm{background:#ffe9a8;font-weight:800}
   .prog{background:var(--cream2);border-radius:999px;height:10px;overflow:hidden;margin-top:6px}.prog b{display:block;height:100%;background:var(--green);border-radius:999px}
   .seed.busy{opacity:.35;pointer-events:none}
+  .greets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.greets .btn{flex-direction:column;gap:2px;padding:8px 4px;font-size:13px}.greets .btn span{font-size:22px;line-height:1}
+  .farmrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.fgrid{display:grid;grid-template-columns:repeat(5,30px);gap:3px;background:#8a5a32;padding:5px;border-radius:12px}
+  .fc{width:30px;height:30px;background:#9b6a42;border-radius:6px;display:flex;align-items:center;justify-content:center}.fc img{width:28px;height:28px;image-rendering:pixelated}
+  .fstats{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;min-width:150px}.fstats div{background:#fff;border-radius:12px;padding:6px 10px}.fstats b{display:block;font:700 18px var(--font-head);color:var(--plum2)}.fstats span{font-size:12px;color:var(--ink2)}
+  .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.look{appearance:none;border:3px solid transparent;background:#fff;border-radius:14px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit}
+  .look img{width:54px;height:36px;object-fit:contain;image-rendering:pixelated}.look span{font:700 22px var(--font-head);color:var(--muted);height:36px;line-height:36px}.look small{font:700 11px var(--font-head);color:var(--plum2);text-align:center;line-height:1.15}
+  .look em{font-style:normal;font-size:10px;color:#a86a14;text-align:center;line-height:1.1}.look.on{border-color:var(--orange);background:#fff3d6}.look.locked{opacity:.6;cursor:default}.look.locked img{filter:grayscale(1)}
   .sagapop{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:var(--cream);border-radius:22px;box-shadow:var(--shadow);padding:10px 12px 10px 10px;border:4px solid var(--gold);max-width:calc(100% - 24px);animation:sagaIn .5s cubic-bezier(.2,1.6,.4,1)}
   @keyframes sagaIn{from{transform:translate(-50%,-30px) scale(.8);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
   .sagapop .t{display:flex;flex-direction:column;min-width:0}.sagapop small{font:800 11px var(--font-head);letter-spacing:1.4px;text-transform:uppercase;color:#a86a14}.sagapop b{font:700 18px var(--font-head);color:var(--plum2)}.sagapop span{font-size:13px;color:var(--ink2)}
@@ -176,7 +183,7 @@
 
 <div class="sagapop" id="sagaPop" hidden><div class="medal earned" id="spMedal"><img id="spIcon" alt=""></div><div class="t"><small>Saga earned</small><b id="spName"></b><span id="spText"></span></div><button class="btn sm blue" id="spShare">Share</button><button class="x" id="spClose" aria-label="Close">×</button></div>
 <script type="module">
-import { crop, seedBag, packArt, submark, emblem, iconURL, TIERS } from "/art.js";
+import { crop, stage, seedBag, packArt, submark, emblem, iconURL, TIERS, hat, pet } from "/art.js";
 import { loadAssets, lobbyMap, fieldMap, createScene, AVATARS } from "/world.js";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -343,6 +350,7 @@ $("#shClose").onclick = closeSheet; $("#veil").onclick = (e) => { if (e.target.i
 addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); $("#menu")?.remove(); } if (e.key === "/" && where === "lobby" && document.activeElement !== $("#chatIn")) { e.preventDefault(); openChat(); $("#emotes").hidden = false; } if (e.key === "Enter" && where === "lobby" && document.activeElement !== $("#chatIn") && $("#veil").hidden) { openChat(); $("#chatIn").focus(); } });
 document.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => { sfx("click", 0.2); openSheet(b.dataset.open); }));
 
+const GREET = { wave: { icon: "👋", label: "Wave", past: "waved at" }, cheer: { icon: "✨", label: "Cheer", past: "cheered for" }, heart: { icon: "❤️", label: "Heart", past: "sent a heart to" }, highfive: { icon: "🙌", label: "High-five", past: "high-fived" } };
 let qty = 1, selCrops = new Set(), brewSel = new Set(), rankTab = "harvest";
 const img = (c) => `<img class="ic" src="${typeof c === "string" ? c : cv2url(c)}" alt="">`;
 function render(k, extra) {
@@ -495,10 +503,21 @@ function render(k, extra) {
     const o = LB?.state.players.get(extra);
     if (!o) { P.innerHTML = `<p class="lead">This farmer just sailed off.</p>`; return; }
     $("#shTitle").textContent = o.name;
-    P.innerHTML = `<div class="card"><img class="face" src="/assets/chars/f${o.avatar}.png" alt=""><div class="t"><b>${esc(o.name)}</b><small>${o.farmer ? "Farming in Midgard" : "Just arrived in Asgard"}</small></div><button class="btn plain" data-wave>Wave 👋</button></div>
+    P.innerHTML = `<div class="card"><img class="face" src="/assets/chars/f${o.avatar}.png" alt=""><div class="t"><b>${esc(o.name)}</b><small>${o.farmer ? "Farming in Midgard" : "Just arrived in Asgard"}</small></div></div>
+      <div class="greets">${Object.entries(GREET).map(([k, g]) => `<button class="btn plain" data-greet="${k}"><span>${g.icon}</span>${g.label}</button>`).join("")}</div>
+      <p class="lead" style="font-size:12px;margin:6px 0 0">Everyone in Asgard sees it. High-fives need you to stand right next to ${esc(o.name)}.</p>
+      <div id="farmcard"><p class="lead" style="margin-top:12px">Looking at ${esc(o.name)}'s farm…</p></div>
       <div class="h3">Whisper</div><p class="lead" style="margin:2px 0 8px">Only ${esc(o.name)} sees it. Same rules as the chat: no links, handles or addresses.</p>
       <form id="wf" style="display:flex;gap:8px"><input class="in" id="wtext" maxlength="120" placeholder="Say hi…" autocomplete="off"><button class="btn">Send</button></form>`;
-    P.querySelector("[data-wave]").onclick = () => { LB?.send({ t: "emote", e: 5 }); toast("You waved at " + o.name + "."); closeSheet(); };
+    P.querySelectorAll("[data-greet]").forEach((b) => (b.onclick = () => { LB?.send({ t: "greet", to: o.id, kind: b.dataset.greet }); closeSheet(); }));
+    api("/api/farmer?id=" + encodeURIComponent(o.id)).then((f) => {
+      if (sheetKey !== "player" || !$("#farmcard")) return;
+      const sub = $("#sh .card small"); if (sub && (f.plot.length || f.harvests || f.sagas.earned > 1)) sub.textContent = "Farming in Midgard";
+      const cells = Array.from({ length: 25 }, (_, i) => { const s = f.plot.find((x) => x.slot === i); return `<div class="fc">${s ? `<img src="${cv2url(s.p >= 1 ? crop(s.crop) : stage(s.p < 0.34 ? 0 : s.p < 0.67 ? 1 : 2))}" alt="${esc(s.crop)}" title="${esc(s.crop)}">` : ""}</div>`; }).join("");
+      $("#farmcard").innerHTML = `<div class="h3">${esc(o.name)}'s farm</div><div class="farmrow"><div class="fgrid">${cells}</div><div class="fstats">
+        <div><b>${f.plot.length}</b><span>/25 growing</span></div><div><b>${f.harvests}</b><span>harvests</span></div><div><b>${f.boar ? "Lv " + f.boar : "—"}</b><span>Gullinbursti</span></div><div><b>${f.sagas.earned}/${f.sagas.total}</b><span>Sagas</span></div></div></div>
+        ${f.sagas.recent.length ? `<p class="lead" style="font-size:13px;margin-top:8px">Latest Sagas: ${f.sagas.recent.map((x) => `<b>${esc(x.name)}</b>`).join(" · ")}</p>` : ""}`;
+    }).catch(() => { if ($("#farmcard")) $("#farmcard").innerHTML = ""; });
     $("#wf").onsubmit = (e) => { e.preventDefault(); const t = $("#wtext").value.trim(); if (!t) return; LB?.send({ t: "dm", to: o.id, text: t }); $("#wtext").value = ""; closeSheet(); openChat(); };
     setTimeout(() => $("#wtext")?.focus(), 50);
   }
@@ -508,10 +527,15 @@ function render(k, extra) {
       <div style="display:flex;gap:8px"><input class="in" id="nm" maxlength="16" value="${esc(profile?.name || "")}"><button class="btn" data-name ${nameNext > Date.now() ? "disabled" : ""}>Save</button></div>
       ${nameNext > Date.now() ? `<p class="lead" style="font-size:13px;margin-top:6px">Next change in ${ms(nameNext - Date.now())}</p>` : ""}
       <div class="h3">Look</div><div class="seeds" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))">${Array.from({ length: AVATARS }, (_, i) => `<div class="seed" data-av="${i}" style="padding:6px;${profile?.avatar === i ? "border-color:var(--orange)" : ""}"><img src="/assets/chars/f${i}.png" style="width:48px;height:48px" alt=""></div>`).join("")}</div>
+      ${WORLD?.looks ? (() => { const have = new Set((ME.sagas?.list || []).filter((x) => x.at).map((x) => x.id)), sn = (id) => ME.sagas?.list.find((x) => x.id === id)?.name || id;
+        const row = (key, list, art, title) => `<div class="h3">${title}</div><div class="looks">${list.map((it) => { const lock = it.saga && !have.has(it.saga), on = (profile?.[key] || 0) === it.id, a = art(it.id);
+          return `<button class="look ${on ? "on" : ""} ${lock ? "locked" : ""}" data-look="${key}" data-id="${it.id}" ${lock ? "disabled" : ""} title="${esc(it.name)}${lock ? " · unlocks with the Saga " + esc(sn(it.saga)) : ""}">${a ? `<img src="${cv2url(a)}" alt="">` : "<span>—</span>"}<small>${esc(it.name)}</small>${lock ? `<em>🔒 ${esc(sn(it.saga))}</em>` : ""}</button>`; }).join("")}</div>`;
+        return row("hat", WORLD.looks.hats, (id) => hat(id), "Headgear") + row("pet", WORLD.looks.pets, (id) => pet(id, 0), "Companion"); })() : ""}
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn plain" data-mute>${muted ? "Sound off" : "Sound on"}</button><button class="btn plain" data-names>${showNames ? "Hide the other players" : "Show the other players"}</button><span style="flex:1"></span><button class="btn red" data-out>Sign out</button></div>
       ${ME.sagas ? `<div class="h3">Sagas · ${ME.sagas.earned}/${ME.sagas.total}</div><div class="sagas">${ME.sagas.list.map((x) => `<div class="saga ${x.at ? "" : "locked"}"><div class="medal ${x.at ? "earned" : ""}"><img src="${iconURL(SAGA_ICON[x.id] || "rune")}" alt=""></div><div><b>${esc(x.name)}</b><small>${esc(x.text)}</small></div></div>`).join("")}</div>` : ""}
       <p class="lead" style="margin-top:12px;font-size:13px">Wallet ${ME.wallet}</p>`;
     P.querySelectorAll("[data-av]").forEach((b) => (b.onclick = () => saveProfile({ avatar: +b.dataset.av })));
+    P.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => saveProfile({ [b.dataset.look]: +b.dataset.id })));
     P.querySelector("[data-name]").onclick = () => saveProfile({ name: $("#nm").value });
     P.querySelector("[data-mute]").onclick = () => { muted = !muted; try { localStorage.setItem("mh-mute", muted ? "1" : "0"); } catch {} render("me"); };
     P.querySelector("[data-names]").onclick = () => { showNames = !showNames; if (scene) scene.others.forEach((o) => (o.hidden = !showNames)); rebuild(); render("me"); };
@@ -519,7 +543,7 @@ function render(k, extra) {
   }
 }
 let showNames = true;
-function showProfile() { $("#cName").textContent = profile.name; $("#cFace").src = `/assets/chars/f${profile.avatar}.png`; scene?.setMe({ name: profile.name, avatar: profile.avatar }); }
+function showProfile() { $("#cName").textContent = profile.name; $("#cFace").src = `/assets/chars/f${profile.avatar}.png`; scene?.setMe({ name: profile.name, avatar: profile.avatar, hat: profile.hat || 0, pet: profile.pet || 0 }); }
 async function saveProfile(o) { try { const r = await api("/api/profile", o); Object.assign(profile, r); showProfile(); toast("Saved."); if (sheetKey === "me") render("me"); } catch (e) { toast(e.message, true); } }
 $("#cMe").onclick = () => openSheet("me");
 
@@ -647,7 +671,7 @@ const zoomPref = { field: 0, lobby: 0 };   // the player's zoom, kept per place
 function rebuild() {
   scene?.destroy();
   const map = where === "lobby" ? lobbyMap() : fieldMap();
-  scene = createScene($("#c"), map, { name: profile?.name || "You", avatar: profile?.avatar ?? 0, homePig: where === "field" && !!ME?.boar, showNames,
+  scene = createScene($("#c"), map, { name: profile?.name || "You", avatar: profile?.avatar ?? 0, hat: profile?.hat || 0, pet: profile?.pet || 0, homePig: where === "field" && !!ME?.boar, showNames,
     dockLabel: where === "lobby" ? "Bifröst · home to Midgard" : "Sail to Asgard", onAction, onPlot, onPet: () => LB?.send({ t: "pet" }),
     onPlayer: (id) => openSheet("player", id), zoom: zoomPref[where],
     onZoom: (Z, bias, lo, hi) => { zoomPref[where] = bias; $("#zIn").disabled = bias >= hi; $("#zOut").disabled = bias <= lo; },
@@ -686,7 +710,7 @@ function connectLobby() {
     if (m.t === "welcome") {
       profile = { ...m.profile }; $("#cName").textContent = profile.name; $("#cFace").src = `/assets/chars/f${profile.avatar}.png`;
       st.players = new Map(m.players.map((p) => [p.id, p])); st.pig = m.pig; st.me = m.you.id;
-      if (asg) { scene?.setMe({ name: profile.name, avatar: profile.avatar, x: m.you.x, y: m.you.y }); scene?.clearOthers(); for (const p of m.players) scene?.addOther({ ...p, hidden: !showNames }); scene?.pigTo(m.pig.x, m.pig.y); }
+      if (asg) { scene?.setMe({ name: profile.name, avatar: profile.avatar, hat: profile.hat || 0, pet: profile.pet || 0, x: m.you.x, y: m.you.y }); scene?.clearOthers(); for (const p of m.players) scene?.addOther({ ...p, hidden: !showNames }); scene?.pigTo(m.pig.x, m.pig.y); }
       $("#log").innerHTML = "";
       logLine({ sys: true, text: asg ? "Welcome to Asgard! Tap to walk, tap a building to visit it, tap a farmer to wave or whisper. Heimdall guards the Bifröst." : "You're chatting from your Field. Sail to Asgard to meet the other farmers in person." });
       if (!m.canChat) logLine({ sys: true, text: "Chat opens after your first seed pack. You can listen here." });
@@ -702,8 +726,15 @@ function connectLobby() {
     if (m.t === "pig" && asg) { st.pig = { x: m.x, y: m.y }; scene?.pigTo(m.x, m.y); }
     if (m.t === "pet" && asg) { scene?.hearts(3); if (m.id === st.me) toast(["Oink! The pig loves you.", "Happy pig noises.", "The pig wiggles its tail."][m.hearts % 3]); }
     if (m.t === "wish") { profile.wishNext = m.next; scene?.coins(15, 16); sfx(m.rare ? "bonus" : "coin", 0.35); if (sheetKey === "well") { render("well"); $("#fortune").innerHTML = `<div class="card" style="${m.rare ? "outline:3px solid var(--r-legendary)" : ""}"><div class="t"><b>${m.rare ? "✦ " : ""}${esc(m.fortune)}</b><small>Mímir has spoken.</small></div></div>`; } }
-    if (m.t === "profile" && m.id === st.me) { profile = { ...profile, name: m.name, avatar: m.avatar }; showProfile(); }   // the latest save always wins, even over an older welcome
-    if (m.t === "profile") { const p = st.players.get(m.id); if (p) Object.assign(p, { name: m.name, avatar: m.avatar }); if (asg) scene?.updateOther(m.id, { name: m.name, avatar: m.avatar }); }
+    if (m.t === "profile" && m.id === st.me) { profile = { ...profile, name: m.name, avatar: m.avatar, hat: m.hat ?? profile.hat, pet: m.pet ?? profile.pet }; showProfile(); }   // the latest save always wins, even over an older welcome
+    if (m.t === "profile") { const look = { name: m.name, avatar: m.avatar, hat: m.hat || 0, pet: m.pet || 0 }, p = st.players.get(m.id); if (p) Object.assign(p, look); if (asg) scene?.updateOther(m.id, look); }
+    if (m.t === "greet") {
+      const L = GREET[m.kind]; if (!L) return;
+      if (asg) { scene?.greet(m.from === st.me ? "me" : m.from, m.kind); scene?.greet(m.to === st.me ? "me" : m.to, m.kind); }
+      const you = (id, n) => (id === st.me ? "you" : n);
+      logLine({ sys: true, text: `${m.from === st.me ? "You" : m.fromName} ${L.past} ${you(m.to, m.toName)}.` });
+      if (m.to === st.me) { toast(`${m.fromName} ${L.past} you! ${L.icon}`); sfx("bonus", 0.25); }
+    }
     if (m.t === "profile-ok") { Object.assign(profile, m); if (m.name) $("#cName").textContent = m.name; if (m.avatar != null) $("#cFace").src = `/assets/chars/f${m.avatar}.png`; scene?.setMe({ name: profile.name, avatar: profile.avatar }); toast("Saved."); if (sheetKey === "me") render("me"); }
     if (m.t === "notice") toast(m.text, true);
     if (m.t === "kicked") { toast(m.why, true); LB.kicked = true; }

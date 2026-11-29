@@ -12,6 +12,7 @@ import { attachLands } from "../game/lands.js";
 import { attachLobby } from "./lobby.js";
 import { attachMidgard } from "../game/midgard.js";
 import { attachSocial, SAGAS } from "../game/social.js";
+import { HATS, PETS, GREETINGS } from "../game/looks.js";
 import * as R from "../game/rules.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url)), WEB = path.join(ROOT, "web");
@@ -128,7 +129,7 @@ async function api(req, res, p) {
   if (limited(req)) return send(res, 429, { error: "Slow down a little." });
   if (req.method === "POST" && !sameOrigin(req)) return send(res, 403, { error: "Use the game on this site." });
   const k = `${req.method} ${p}`;
-  if (k === "GET /api/world") return send(res, 200, { ...game.world(), weather: midgard.weather(), practice: PRACTICE, links: LINKS, signer: SIGNER, contracts: chain?.config() || null, rules: { packs: R.PACKS, rarities: R.RARITIES, boarPrice: R.BOAR_PRICE_ETH, boarSize: R.BOAR_SIZE, sale: R.SALE } });
+  if (k === "GET /api/world") return send(res, 200, { ...game.world(), weather: midgard.weather(), looks: { hats: HATS, pets: PETS, greetings: Object.keys(GREETINGS) }, practice: PRACTICE, links: LINKS, signer: SIGNER, contracts: chain?.config() || null, rules: { packs: R.PACKS, rarities: R.RARITIES, boarPrice: R.BOAR_PRICE_ETH, boarSize: R.BOAR_SIZE, sale: R.SALE } });
   if (k === "GET /api/ranks") return send(res, 200, ranks());
   if (k === "GET /api/feed") return send(res, 200, { items: FEED.slice(-12).reverse(), online: lobby.online(), practice: PRACTICE });
   if (k === "GET /api/onchain") return send(res, 200, chain ? (await chain.summary().catch((e) => ({ error: e.shortMessage || e.message }))) || { live: false } : { live: false, practice: true });
@@ -154,7 +155,7 @@ async function api(req, res, p) {
     const x = lands.exportFert(w, b.amount); return send(res, 200, { ...x, ...(await chain.exportVoucher(w, x.amount, x.nonce)) });
   }
   if (k === "GET /api/profile") return send(res, 200, lobby.getProfile(w));
-  if (k === "POST /api/profile") { const r = lobby.setProfile(w, { name: b.name, avatar: b.avatar }); return send(res, r.error ? 400 : 200, r); }
+  if (k === "POST /api/profile") { const r = lobby.setProfile(w, { name: b.name, avatar: b.avatar, hat: b.hat, pet: b.pet }); return send(res, r.error ? 400 : 200, r); }
   if (k === "POST /api/plant") return send(res, 200, game.plant(w, b.pack, b.slot));
   if (k === "POST /api/fertilize") return send(res, 200, game.fertilize(w, b.slot));
   if (k === "POST /api/dew") return send(res, 200, midgard.useDew(w, b.slot));
@@ -162,6 +163,13 @@ async function api(req, res, p) {
   if (k === "POST /api/brew") return send(res, 200, midgard.brew(w, b.ids));
   if (k === "POST /api/brew/tap") return send(res, 200, midgard.tapBarrel(w));
   if (k === "GET /api/invite") return send(res, 200, social.invites(w));
+  if (k === "GET /api/farmer") {   // another farmer's card in Asgard: their sagas, boar and field (by lobby id, never by wallet)
+    const fw = lobby.walletOf(new URL(req.url, "http://x").searchParams.get("id")); if (!fw) return send(res, 404, { error: "This farmer just sailed off." });
+    const st = game.state(fw), sg = social.sagas(fw), t = st.now;
+    return send(res, 200, { boar: st.boar ? st.boar.level : 0, harvests: game.db.prepare("SELECT COUNT(*) AS n FROM crops WHERE wallet = ?").get(fw).n,
+      sagas: { earned: sg.earned, total: sg.total, recent: sg.list.filter((x) => x.at).sort((a, b) => b.at - a.at).slice(0, 4).map((x) => ({ id: x.id, name: x.name })) },
+      plot: st.plot.map((s) => ({ slot: s.slot, crop: s.crop, rarity: s.rarity, p: Math.max(0, Math.min(1, (t - s.planted) / (s.ripe - s.planted))) })) });
+  }
   if (k === "POST /api/invite/accept") return send(res, 200, social.accept(w, b.code));
   if (k === "POST /api/harvest") {
     const slots = b.slot === "all" ? game.state(w).plot.filter((s) => s.ripeNow).map((s) => s.slot) : [b.slot];
@@ -189,7 +197,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith("/api/")) return await api(req, res, p); if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "Method not allowed." }); return file(res, p, req); }
   catch (e) { if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : "Something went wrong." }); if (!e.status) console.error(e); }
 });
-const lobby = attachLobby(server, { db: game.db, who, hasPlayed: (w) => !!game.db.prepare("SELECT 1 FROM packs WHERE wallet = ? LIMIT 1").get(w), onJoin: (w) => midgard.chore(w, "asgard", 1) });
+const lobby = attachLobby(server, { db: game.db, who, hasPlayed: (w) => !!game.db.prepare("SELECT 1 FROM packs WHERE wallet = ? LIMIT 1").get(w), onJoin: (w) => midgard.chore(w, "asgard", 1), sagasOf: (w) => new Set(game.db.prepare("SELECT id FROM sagas WHERE wallet = ?").all(w).map((r) => r.id)) });
 server.listen(PORT, HOST, () => console.log(`Midgard Harvest on http://${HOST}:${PORT} · ${PRACTICE ? "PRACTICE (test ETH)" : "live"}`));
 
 setInterval(() => { game.settle().catch((e) => console.error("settle", e.message)); try { lands.settleRewards(); } catch (e) { console.error("rewards", e.message); } }, 60_000).unref?.();
