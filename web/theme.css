@@ -40,4 +40,13 @@ h1,h2,h3{font-family:var(--font-head);margin:0;line-height:1.1}
 .foot nav{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
 .foot a{text-decoration:none;border-bottom:2px solid currentColor}
 .foot small{font-size:11px;opacity:.85}
+.nav .social{margin-left:auto;display:flex;gap:8px}
+.nav .social a{width:40px;height:40px;border-radius:12px;background:var(--cream2);display:flex;align-items:center;justify-content:center;color:var(--ink);transition:transform .12s,background .12s}
+.nav .social a:hover{background:var(--cream3);transform:translateY(-1px)}
+.nav .social svg{width:20px;height:20px;fill:currentColor}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.hero-links a{display:inline-flex;align-items:center;gap:8px;background:rgba(255,248,236,.94);color:var(--ink);text-decoration:none;font:700 15px var(--font-head);padding:9px 16px;border-radius:999px;box-shadow:0 4px 0 rgba(20,12,3,.25);transition:transform .12s}
+.hero-links a:hover{transform:translateY(-2px)}
+.hero-links svg{width:18px;height:18px;fill:currentColor}
+@media (max-width:640px){.nav .social{display:none}}
 @media (max-width:640px){.nav{height:56px}.nav .links a{font-size:14px;padding:6px 10px}}
