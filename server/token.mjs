@@ -76,14 +76,16 @@ export function createToken({ dataDir, rpc = process.env.RPC_URL || "https://rpc
   const isOwner = async (w) => !!w && (await owners()).includes(lc(w));
 
   /** Owner only: sets the CA shown on the site. It must be Midgard's $MEAD or a native-ETH Pons launch. */
-  async function setCa(ca, wallet) {
-    if (!(await isOwner(wallet))) throw bad("Only an owner wallet can post the CA.", 403);
+  async function setCa(ca, wallet) {   // the panel route has already checked the private key or the owner
     if (!isAddr(String(ca || "").trim())) throw bad("Paste the 0x… contract address (42 characters).");
     ca = ethers.getAddress(String(ca).trim());
     routeCache.delete(lc(ca)); const r = await routeOf(ca);
     if (!r) throw bad("That address is neither Midgard's $MEAD nor a Pons launch. Check the CA.");
     if (r.kind === "pons" && r.pairToken !== ZERO) throw bad("Only native-ETH Pons launches are supported.");
     let symbol = "MEAD"; try { symbol = String(await again(() => new ethers.Contract(ca, ERC20, provider).symbol())).replace(/^\$/, "").slice(0, 16); } catch {}
+    // a new token (relaunch): the old token's burn log is archived, so the site never credits old burns to the new CA
+    const prev = read("token.json", {});
+    if (prev.ca && lc(prev.ca) !== lc(ca)) { const old = read("burns.json", []); if (old.length) write(`burns-${lc(prev.ca)}.json`, old); write("burns.json", []); }
     write("token.json", { ca, symbol, route: r.kind, setBy: lc(wallet), setAt: new Date().toISOString() }); cache = null;
     return { ca, symbol, route: r.kind };
   }

@@ -21,15 +21,22 @@ const remembered = () => { try { return localStorage.getItem(KEY); } catch { ret
 const remember = (id) => { try { id ? localStorage.setItem(KEY, id) : localStorage.removeItem(KEY); } catch {} };
 
 /** The wallet in use; asks the player to choose when there is more than one and none was chosen yet (or `force`). */
-export async function getWallet({ force = false } = {}) {
+export async function getWallet({ force = false, ask = false } = {}) {
   if (current && !force) return current;
   const list = await listWallets();
   if (!list.length) throw new Error("No wallet found in this browser. Install MetaMask, Rabby or OKX Wallet, or open this page inside your wallet app.");
   const saved = !force && list.find((w) => w.id === remembered());
   if (saved) return (current = saved);
-  if (list.length === 1) { remember(list[0].id); return (current = list[0]); }   // only one wallet: nothing to choose
+  if (list.length === 1 && !ask) { remember(list[0].id); return (current = list[0]); }   // only one wallet: nothing to choose
   const pick = await chooser(list);
   remember(pick.id); return (current = pick);
+}
+/** Opens the wallet's own account picker (MetaMask, Rabby, OKX…) so the user chooses the account, then returns it. */
+export async function pickAccount(provider) {
+  try { await provider.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] }); } catch (e) { if (e?.code === 4001) throw e; }
+  const [a] = await provider.request({ method: "eth_requestAccounts" });
+  if (!a) throw new Error("The wallet gave no account.");
+  return a;
 }
 export function forgetWallet() { current = null; remember(null); }
 export const walletName = () => current?.name || "";

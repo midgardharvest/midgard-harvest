@@ -30,7 +30,7 @@
 <header class="nav"><a href="/" aria-label="Home"><img class="mark" src="/img/emblem.png" alt="Midgard Harvest"></a><nav class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="#" class="on">Panel</a></nav></header>
 <div class="wrap">
   <h1>Owner panel</h1>
-  <p class="sub">Your wallet signs every transaction. The server never holds a key.</p>
+  <p class="sub">Connect any wallet and switch any time. Your wallet signs every transaction; the server never holds a key.</p>
 
   <div class="box gate" id="gate"><p id="gateMsg">Connect the owner wallet to continue.</p><button class="btn" id="connect">Connect wallet</button></div>
 
@@ -69,12 +69,13 @@
   </div>
 </div>
 <script type="module">
-import { getWallet, forgetWallet, walletName } from "/wallet.js";
+import { getWallet, forgetWallet, walletName, pickAccount } from "/wallet.js?v=1795959154";
 const $ = (s) => document.querySelector(s);
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const n = (x, d = 0) => Number(x || 0).toLocaleString("en-US", { maximumFractionDigits: d });
+const PANEL_KEY = (location.pathname.match(/owner-([0-9a-f]+)/) || [])[1] || "";
 async function api(path, body) {
-  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json" }, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-panel-key": PANEL_KEY }, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { status: r.status }); return j;
 }
 const say = (id, text, kind = "") => { const m = $(id); m.textContent = text; m.className = "msg " + kind; };
@@ -108,7 +109,8 @@ async function sendTx(tx, msgId) {
 
 // ---------- sign-in (the same wallet sign-in as the game) ----------
 async function signIn() {
-  const eth = await wallet(true);   // always let the owner pick the wallet when signing in
+  // always ask: which wallet, then which account inside it
+  const eth = (await getWallet({ force: true, ask: true })).provider; account = await pickAccount(eth);
   const { nonce, message } = await api("/api/auth/nonce", { wallet: account });
   const hex = "0x" + [...new TextEncoder().encode(message)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const signature = await eth.request({ method: "personal_sign", params: [hex, account] });
@@ -116,9 +118,6 @@ async function signIn() {
 }
 async function boot() {
   try { ME = await api("/api/panel/me"); } catch (e) { if (e.status === 401) { ME = null; return showGate(); } throw e; }
-  if (!ME.owner && ME.claimable) {
-    try { await api("/api/panel/claim", { key: (location.pathname.match(/owner-([0-9a-f]+)/) || [])[1] }); ME = await api("/api/panel/me"); } catch (e) { return showGate(e.message, true); }
-  }
   if (!ME.owner) return showGate(ME.ownersSet ? "This wallet (" + ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + ") is not an owner of the panel. Sign out and connect the owner wallet." : "No owner wallet is set on the server yet. The operator adds the owner wallet first, then it can sign in here.", true);
   $("#gate").hidden = true; $("#panel").hidden = false; $("#who").textContent = ME.wallet.slice(0, 6) + "…" + ME.wallet.slice(-4) + (walletName() ? " · " + walletName() : "");
   await refresh();
@@ -129,7 +128,7 @@ function showGate(text, outBtn) {
 }
 $("#connect").onclick = async () => {
   if ($("#connect").dataset.out) { await api("/api/auth/logout", {}).catch(() => {}); forgetWallet(); return showGate(); }
-  try { $("#connect").disabled = true; $("#gateMsg").textContent = "Check your wallet…"; await signIn(); await boot(); }
+  try { $("#connect").disabled = true; $("#gateMsg").textContent = "Check your wallet…"; await signIn(); await boot(); watchAccounts(); }
   catch (e) { $("#gateMsg").textContent = e.code === 4001 ? "Cancelled in the wallet." : e.message; } finally { $("#connect").disabled = false; }
 };
 $("#out").onclick = async () => { await api("/api/auth/logout", {}).catch(() => {}); showGate(); };
@@ -181,6 +180,15 @@ $("#devBurn").onclick = async () => {
     const rec = await api("/api/panel/record", { hash }); say("#devMsg", `Done: ${n(rec.amount)} $${esc(d.symbol)} burned.`, "okk"); await refresh(); }
   catch (e) { say("#devMsg", e.code === 4001 ? "Cancelled in the wallet." : e.message, "err"); await devInfo(); }
 };
-boot().catch((e) => showGate(e.message));
+// when the account is switched inside the wallet (OKX, MetaMask…), follow it: sign out and ask to connect again
+let watching = false;
+async function watchAccounts() {
+  if (watching) return; watching = true;
+  try { const p = (await getWallet()).provider; p.on?.("accountsChanged", async (accs) => {
+    const a = String(accs?.[0] || "").toLowerCase(); if (!a || (ME && a === ME.wallet)) return;
+    await api("/api/auth/logout", {}).catch(() => {}); showGate("Your wallet switched to " + a.slice(0, 6) + "…" + a.slice(-4) + ". Press Connect wallet to use it."); $("#connect").dataset.out = ""; $("#connect").textContent = "Connect wallet";
+  }); } catch {}
+}
+boot().then(watchAccounts).catch((e) => showGate(e.message));
 </script>
 </body></html>

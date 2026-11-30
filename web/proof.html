@@ -31,7 +31,7 @@
   <div class="card"><b>Contracts on Robinhood Chain</b><table id="addrs"></table></div>
 </div>
 <script type="module">
-import { getWallet } from "/wallet.js";
+import { getWallet } from "/wallet.js?v=1795959154";
 const $ = (s) => document.querySelector(s), fmt = (n, d = 4) => n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
 let D = null;
 async function load() {

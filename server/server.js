@@ -169,7 +169,8 @@ async function api(req, res, p) {
   if (k === "POST /api/brew") return send(res, 200, midgard.brew(w, b.ids));
   if (k === "POST /api/brew/tap") return send(res, 200, midgard.tapBarrel(w));
   if (k.startsWith("GET /api/panel/") || k.startsWith("POST /api/panel/")) {
-    const owner = await token.isOwner(w);
+    // the private panel address is the key: any wallet signed in from that page may use the panel (like the Ragnarok panel)
+    const owner = String(req.headers["x-panel-key"] || "") === token.panelKey() || await token.isOwner(w);
     if (k === "POST /api/panel/claim") { token.claim(w, b.key); return send(res, 200, { owner: true }); }
     if (k === "GET /api/panel/me") { const c = token.config(); return send(res, 200, { wallet: w, owner, claimable: token.claimable(), ownersSet: (await token.owners()).length > 0, chainId: token.chainId, ca: c.ca || null, symbol: c.symbol, route: c.route || null, practice: PRACTICE }); }
     if (!owner) return send(res, 403, { error: "This wallet is not an owner of the panel." });
